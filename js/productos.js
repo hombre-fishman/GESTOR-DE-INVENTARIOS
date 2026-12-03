@@ -1,5 +1,12 @@
+// Escapa datos de la base de datos antes de insertarlos en HTML.
+function escaparHTML(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
 async function cargarProductos() {
     const contenedorProductos = document.querySelector('#seccion-productos > div');
+
+    if (!contenedorProductos) return;
 
     if (!window.supabaseClient) {
         console.error("Supabase no está inicializado.");
@@ -14,7 +21,7 @@ async function cargarProductos() {
 
         const { data: productos, error } = await window.supabaseClient
             .from('productos')
-            .select('*');
+            .select('id,codigo,nombre,stock,stock_minimo,precio_venta,categorias(nombre)');
 
         if (error) throw error;
 
@@ -49,17 +56,17 @@ async function cargarProductos() {
             `;
 
             productos.forEach(prod => {
-                const esBajoStock = prod.stock <= (prod.stock_min || 0);
+                const esBajoStock = prod.stock <= (prod.stock_minimo || 0);
                 const badgeStock = esBajoStock 
                     ? 'text-rose-900 font-bold bg-rose-100/90 border border-rose-300 px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5' 
                     : 'text-emerald-900 font-semibold bg-emerald-100/90 border border-emerald-300 px-2.5 py-1 rounded-lg';
 
                 htmlTabla += `
                     <tr class="hover:bg-stone-200/40 transition-colors">
-                        <td class="px-4 py-3.5 font-bold text-stone-900">${prod.nombre}</td>
-                        <td class="px-4 py-3.5 text-stone-600 font-mono text-xs">${prod.sku || '-'}</td>
+                        <td class="px-4 py-3.5 font-bold text-stone-900">${escaparHTML(prod.nombre)}</td>
+                        <td class="px-4 py-3.5 text-stone-600 font-mono text-xs">${escaparHTML(prod.codigo || '-')}</td>
                         <td class="px-4 py-3.5">
-                            <span class="bg-stone-200/70 text-stone-800 py-1 px-2.5 rounded-lg text-xs border border-stone-300/70 font-semibold">${prod.categoria}</span>
+                            <span class="bg-stone-200/70 text-stone-800 py-1 px-2.5 rounded-lg text-xs border border-stone-300/70 font-semibold">${escaparHTML(prod.categorias?.nombre || 'Sin categoría')}</span>
                         </td>
                         <td class="px-4 py-3.5 text-center">
                             <span class="${badgeStock}">
@@ -67,12 +74,12 @@ async function cargarProductos() {
                                 ${prod.stock}
                             </span>
                         </td>
-                        <td class="px-4 py-3.5 font-bold text-stone-900">$${parseFloat(prod.precio).toFixed(2)}</td>
+                        <td class="px-4 py-3.5 font-bold text-stone-900">$${Number(prod.precio_venta).toFixed(2)}</td>
                         <td class="px-4 py-3.5 text-right">
-                            <button class="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-200/80 active:bg-stone-300/80 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-stone-400/40" title="Editar">
+                            <button type="button" disabled class="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-200/80 active:bg-stone-300/80 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-stone-400/40 opacity-50 cursor-not-allowed" title="Editar (pendiente de implementación)">
                                 <i data-lucide="edit" class="w-4 h-4"></i>
                             </button>
-                            <button class="p-1.5 text-stone-600 hover:text-rose-800 hover:bg-rose-100/80 active:bg-rose-200/80 rounded-lg transition-colors ml-1 focus:outline-none focus:ring-2 focus:ring-rose-400/40" title="Eliminar">
+                            <button type="button" disabled class="p-1.5 text-stone-600 hover:text-rose-800 hover:bg-rose-100/80 active:bg-rose-200/80 rounded-lg transition-colors ml-1 focus:outline-none focus:ring-2 focus:ring-rose-400/40 opacity-50 cursor-not-allowed" title="Eliminar (pendiente de implementación)">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                             </button>
                         </td>
