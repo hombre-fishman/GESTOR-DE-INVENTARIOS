@@ -28,7 +28,7 @@ const assert = require('node:assert/strict');
           perfiles:[{rol:'ADMIN'}],
           productos:[{id:1,nombre:'Producto simulado',codigo:'SIM-1',categoria_id:1,stock:10,stock_minimo:2,precio_venta:150,activo:true}],
           categorias:[{id:1,nombre:'Categoría simulada',activo:true}],
-          proveedores:[],clientes:[],ventas:[],movimientos_inventario:[],actividad_inventario:[]
+          proveedores:[],clientes:[],ventas:[],detalle_ventas:[],movimientos_inventario:[],actividad_inventario:[]
         };
         window.__prostockTestData=data;
         window.supabaseClient = {from(table){
@@ -107,6 +107,33 @@ const assert = require('node:assert/strict');
       await page.waitForFunction(()=>document.getElementById('stock-alarm').hidden&&document.getElementById('dash-alerts').textContent==='0');
       console.log('Aprobado: alarma, niveles de stock, consulta fuera de Inicio y resolución automática');
 
+      // Reportes: canceladas no suman a ingresos ni al ranking.
+      await page.evaluate(async()=>{
+        const d=window.__prostockTestData;
+        d.ventas=[{id:10,cliente_id:null,total:300,metodo_pago:'EFECTIVO',estado:'COMPLETADA',created_at:'2026-12-02T18:00:00Z'},{id:11,cliente_id:null,total:900,metodo_pago:'TARJETA',estado:'CANCELADA',created_at:'2026-12-02T19:00:00Z'}];
+        d.detalle_ventas=[{id:1,venta_id:10,producto_id:1,cantidad:2,subtotal:300},{id:2,venta_id:11,producto_id:2,cantidad:6,subtotal:900}];
+        d.movimientos_inventario=[{id:1,producto_id:1,tipo:'ENTRADA',cantidad:10,motivo:'Prueba',created_at:'2026-12-02T18:00:00Z'}];
+        mostrarSeccion('reportes',document.querySelector('#nav-menu [onclick*="reportes"]'));
+        await window.prostockReportsRefresh();
+      });
+      const report=page.locator('#seccion-reportes');
+      await page.waitForFunction(()=>document.getElementById('seccion-reportes').textContent.includes('Detalle del ranking'));
+      assert.match(await report.innerText(),/Importe de ventas completadas\s*\$300\.00/);
+      assert.match(await report.innerText(),/Productos más vendidos/);
+      assert.equal(await report.getByRole('button',{name:'Exportar ranking CSV'}).count(),1);
+      await page.locator('#report-kind').selectOption('CANCELADA');
+      assert.match(await report.innerText(),/Importe de ventas completadas\s*\$0\.00/);
+      await page.locator('#report-kind').selectOption('');
+      await page.locator('#report-from').fill('2026-12-03');
+      await page.locator('#report-from').dispatchEvent('change');
+      assert.match(await report.innerText(),/Importe de ventas completadas\s*\$0\.00/);
+      await report.getByRole('button',{name:'Limpiar filtros'}).click();
+      await page.locator('#report-mode').selectOption('inventario');
+      assert.match(await report.innerText(),/Valor potencial a precio de venta/);
+      await page.locator('#report-mode').selectOption('movimientos');
+      assert.match(await report.innerText(),/Unidades de entrada\s*10/);
+      console.log('Aprobado: reportes, filtros y exclusión de ventas canceladas');
+
       // Directorio y permisos visuales usando respuestas simuladas.
       await page.evaluate(async ()=>{
         window.supabaseClient.functions={invoke:async(_name,{body})=>({
@@ -132,6 +159,9 @@ const assert = require('node:assert/strict');
       assert.equal(await page.locator('#nav-users').isVisible(),false);
       assert.equal(await page.locator('header button[onclick="abrirModalVenta()"]').isVisible(),true);
       assert.equal(await page.locator('#users-list article').count(),0);
+      await page.evaluate(async()=>{mostrarSeccion('reportes',document.querySelector('#nav-menu [onclick*="reportes"]'));await window.prostockReportsRefresh();});
+      assert.equal(await report.getByRole('button',{name:'Exportar CSV',exact:true}).count(),0);
+      assert.match(await report.innerText(),/Tus ventas/);
       console.log('Aprobado: directorio y visibilidad según rol');
       await page.evaluate(()=>{
         window.supabaseClient.auth={signOut:async()=>({error:null})};
