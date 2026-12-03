@@ -110,6 +110,11 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
     } else {
-        console.error('Supabase no está inicializado. Revisa tu archivo supabase.js.');
+        const msjError = document.getElementById('login-error');
+        const btnSubmit = document.getElementById('btn-submit-login');
+        msjError.innerText = 'No se pudo inicializar el servicio. Revisa tu conexión y recarga la página.';
+        msjError.classList.remove('hidden');
+        btnSubmit.disabled = true;
+        formLogin.addEventListener('submit', event => event.preventDefault());
     }
 });
