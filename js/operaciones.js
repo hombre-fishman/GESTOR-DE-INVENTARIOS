@@ -67,7 +67,7 @@ async function move(row){
  }catch(e){notify(e);}
 }
 function saleStart(){
- try{guard();$('form-venta').reset();select('venta-cliente',state.clients.filter(x=>x.activo),'Cliente Mostrador (Público General)',x=>x.nombre);
+ try{guard();if(state.saleRequest){open('venta');return;}$('form-venta').reset();select('venta-cliente',state.clients.filter(x=>x.activo),'Cliente Mostrador (Público General)',x=>x.nombre);
  select('venta-producto',state.products.filter(x=>x.activo&&x.stock>0),'Seleccione un producto',x=>x.nombre+' — '+money(x.precio_venta)+' ('+x.stock+' disponibles)');
  $('venta-cantidad').value=1;state.saleRequest=null;saleTotal();open('venta');}catch(e){notify(e);}
 }
@@ -79,7 +79,7 @@ function render(){
  const search=node('input',undefined,'border rounded-lg px-3 py-2 text-sm');search.type='search';search.placeholder='Buscar nombre o SKU';search.setAttribute('aria-label','Buscar productos');
  const productRows=()=>state.products.filter(x=>[x.nombre,x.codigo].some(v=>String(v).toLowerCase().includes(search.value.toLowerCase()))).map(x=>[x.nombre,x.codigo,cats.get(x.categoria_id)||'Sin categoría',String(x.stock)+(x.stock<=x.stock_minimo?' · Bajo':''),money(x.precio_venta),x.activo?'Activo':'Inactivo',[...(admin()?[btn('Editar',()=>start('producto',x)),x.activo?btn('Dar de baja',()=>deactivate('productos',x)):btn('Reactivar',async()=>{try{await save('productos',x.id,{activo:true});await refresh();}catch(e){notify(e);}})]:[]),...(x.activo?[btn('Movimiento',()=>move(x))]:[])]]);
  const showProducts=()=>table('productos',['Producto','SKU','Categoría','Stock','Precio','Estado','Acciones'],productRows(),[...(admin()?[btn('Nuevo producto',()=>start('producto'))]:[]),search]);
- search.addEventListener('input',()=>{const caret=search.selectionStart;showProducts();search.focus();try{search.setSelectionRange(caret,caret);}catch{}});showProducts();
+ search.addEventListener('input',()=>{showProducts();search.focus();});showProducts();
  table('proveedores',['Proveedor','Contacto','Teléfono','Correo','Estado','Acciones'],state.suppliers.map(x=>[x.nombre,x.contacto,x.telefono,x.email,x.activo?'Activo':'Inactivo',admin()?[btn('Editar',()=>start('proveedor',x)),x.activo?btn('Dar de baja',()=>deactivate('proveedores',x)):btn('Reactivar',async()=>{try{await save('proveedores',x.id,{activo:true});await refresh();}catch(e){notify(e);}})]:[]]),admin()?[btn('Nuevo proveedor',()=>start('proveedor'))]:[]);
  table('clientes',['Cliente','Teléfono','Correo','Dirección','Estado','Acciones'],state.clients.map(x=>[x.nombre,x.telefono,x.correo,x.direccion,x.activo?'Activo':'Inactivo',x.activo?[btn('Editar',()=>start('cliente',x))]:[]]),[btn('Nuevo cliente',()=>start('cliente'))]);
  table('ventas',['Folio','Cliente','Fecha','Método','Total','Estado'],state.sales.slice().reverse().map(x=>[String(x.id),clients.get(x.cliente_id)||'Mostrador',new Date(x.created_at).toLocaleString('es-MX'),x.metodo_pago,money(x.total),x.estado]),[btn('Registrar venta',saleStart)]);
