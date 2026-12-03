@@ -30,6 +30,7 @@ const assert = require('node:assert/strict');
           categorias:[{id:1,nombre:'Categoría simulada',activo:true}],
           proveedores:[],clientes:[],ventas:[],movimientos_inventario:[],actividad_inventario:[]
         };
+        window.__prostockTestData=data;
         window.supabaseClient = {from(table){
           const rows=data[table];
           if(!rows)throw new Error('Consulta no prevista: '+table);
@@ -70,6 +71,42 @@ const assert = require('node:assert/strict');
       assert.equal(colors.legend,'#111111');
       await page.locator('#contrast-toggle').click();
       console.log('Aprobado: temas, iconos, botones y gráficas con datos simulados');
+      // Verificar los tres umbrales, prioridad crítica y resolución de la alarma.
+      assert.equal(await page.locator('#stock-alarm').isVisible(),false,'Sin alarmas con stock suficiente');
+      await page.evaluate(()=>{
+        const data=window.__prostockTestData;
+        const base=data.productos[0];
+        data.productos=[
+          {...base,id:1,nombre:'Agotado de prueba',stock:0,stock_minimo:5},
+          {...base,id:2,nombre:'Bajo de prueba',stock:2,stock_minimo:5},
+          {...base,id:3,nombre:'Mínimo de prueba',stock:5,stock_minimo:5},
+          {...base,id:4,nombre:'Inactivo de prueba',stock:0,stock_minimo:5,activo:false}
+        ];
+      });
+      await page.locator('#dashboard-refresh').click();
+      await page.waitForFunction(()=>document.getElementById('dash-alerts').textContent==='3');
+      assert.equal(await page.locator('#stock-alarm').getAttribute('data-level'),'agotado');
+      assert.match(await page.locator('#stock-alarm-message').innerText(),/1 sin existencias.*1 por debajo del mínimo.*1 en el stock mínimo/);
+      assert.equal(await page.locator('#dash-low-list .stock-level').count(),3);
+      for(const level of ['agotado','bajo','minimo'])assert.equal(await page.locator('#dash-low-list .stock-level[data-level="'+level+'"]').count(),1);
+      await page.evaluate(()=>mostrarSeccion('productos',document.querySelector('#nav-menu [onclick*="productos"]')));
+      assert.equal(await page.locator('#stock-alarm').isVisible(),true,'Alarma visible fuera de Inicio');
+      await page.evaluate(()=>{
+        const p=window.__prostockTestData.productos;
+        p[0].stock=10;
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await page.waitForFunction(()=>document.getElementById('stock-alarm').dataset.level==='bajo');
+      await page.locator('#stock-alarm-open').click();
+      await page.waitForFunction(()=>document.getElementById('seccion-inicio').classList.contains('seccion-activa')&&document.getElementById('dash-alerts').textContent==='2');
+      await page.evaluate(()=>{window.__prostockTestData.productos[1].stock=10;});
+      await page.locator('#dashboard-refresh').click();
+      await page.waitForFunction(()=>document.getElementById('stock-alarm').dataset.level==='minimo');
+      await page.evaluate(()=>{window.__prostockTestData.productos[2].stock=10;});
+      await page.locator('#dashboard-refresh').click();
+      await page.waitForFunction(()=>document.getElementById('stock-alarm').hidden&&document.getElementById('dash-alerts').textContent==='0');
+      console.log('Aprobado: alarma, niveles de stock, consulta fuera de Inicio y resolución automática');
+
       await page.goto('http://127.0.0.1:8000/recuperar.html', {waitUntil:'domcontentloaded',timeout:90000});
       await page.waitForFunction(() => document.getElementById('status').textContent.includes('Enlace inválido'));
       assert.equal(await page.locator('#password-form').isVisible(), false, 'No aceptar un enlace sin token');
