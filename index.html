@@ -27,7 +27,7 @@
 <body class="bg-[#F5F3EF] text-stone-800 h-screen overflow-hidden selection:bg-indigo-100 selection:text-indigo-900">
 
     <!-- ================= CONTENEDOR DEL DASHBOARD ================= -->
-    <div id="dashboard-app" class="flex w-full h-full">
+    <div id="dashboard-app" class="hidden flex w-full h-full">
         
         <!-- Sidebar de Navegación -->
         <aside id="prostock-sidebar" class="w-64 bg-[#EBE8E1] border-r border-stone-300/60 flex flex-col justify-between hidden md:flex h-full shadow-sm">
@@ -61,6 +61,7 @@
                     <button onclick="mostrarSeccion('reportes', this)" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-stone-700 hover:bg-stone-300/50 hover:text-stone-900 active:bg-stone-300/80 font-medium transition-all focus:outline-none focus:ring-2 focus:ring-stone-400/30">
                         <i data-lucide="bar-chart-2" class="w-5 h-5"></i><span>Reportes</span>
                     </button>
+                <button type="button" id="nav-users" hidden onclick="mostrarSeccion('usuarios',this)" class="nav-item w-full px-4 py-3 rounded-xl text-left">Usuarios</button>
                 </nav>
             </div>
 
@@ -90,6 +91,7 @@
             <header class="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-stone-300/60 gap-4">
                 <div>
                     <button type="button" id="mobile-menu" aria-controls="prostock-sidebar" aria-expanded="false" class="md:hidden px-3 py-2 border rounded-lg">Menú</button>
+                    <button type="button" id="dark-toggle" aria-pressed="false" class="px-3 py-2 border rounded-lg">Modo oscuro</button>
                     <button type="button" id="contrast-toggle" aria-pressed="false" class="px-3 py-2 border rounded-lg">Alto contraste</button>
                     <h2 id="titulo-seccion" class="text-2xl font-bold text-stone-900 tracking-tight">Inicio</h2>
                     <p id="subtitulo-seccion" class="text-stone-600 text-sm">Resumen de tu inventario y operaciones</p>
@@ -226,7 +228,12 @@
                     <p class="text-stone-600 font-medium">Módulo de Reportes PDF en Construcción...</p>
                 </div>
             </div>
-        </main>
+        <section id="seccion-usuarios" class="seccion-contenido mt-6"><div class="bg-white p-5 rounded-xl border space-y-4">
+<h3 class="font-bold text-lg">Administración de usuarios</h3>
+<p>Invita a empleados autorizados. No se solicitan contraseñas.</p>
+<form id="invite-form" class="flex flex-wrap gap-2 items-end"><div><label for="invite-email">Correo del empleado</label><input id="invite-email" type="email" required maxlength="254" class="block border rounded-lg p-2"></div><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white">Enviar invitación</button></form>
+<p id="users-status" role="status"></p><button id="users-refresh" type="button" class="border rounded-lg p-2">Actualizar directorio</button><div id="users-list" class="space-y-2"></div>
+</div></section></main>
     </div>
 
     <!-- ================= MODALES DE CREACIÓN ================= -->
@@ -397,6 +404,8 @@
         if (window.lucide) lucide.createIcons();
 
         function mostrarSeccion(idSeccion, elementoClikeado) {
+            if(idSeccion==='usuarios' && document.getElementById('nav-users').hidden)return;
+            if(idSeccion==='usuarios')window.prostockUsersRefresh?.();
             document.querySelectorAll('.seccion-contenido').forEach(el => el.classList.remove('seccion-activa'));
             document.getElementById('seccion-' + idSeccion).classList.add('seccion-activa');
             document.getElementById('titulo-seccion').innerText = idSeccion.charAt(0).toUpperCase() + idSeccion.slice(1);
@@ -421,5 +430,6 @@
 
     </script>
     <script src="js/operaciones.js"></script>
+    <script src="js/usuarios.js"></script>
 </body>
 </html>
