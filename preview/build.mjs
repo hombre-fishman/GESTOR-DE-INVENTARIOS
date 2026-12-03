@@ -51,7 +51,7 @@ let operations=await read('js/operaciones.js');
 const oldChart="if(!window.Chart||!$('seccion-inicio').classList.contains('seccion-activa'))return;";
 if(!operations.includes(oldChart))throw Error('No se encontró la carga de gráficas');
 operations=operations.replace(oldChart,"if(!$('seccion-inicio').classList.contains('seccion-activa'))return;\n if(!window.Chart){loadDashboardCharts();return;}");
-operations=String.raw`let chartImport=null;
+const chartLoader=String.raw`let chartImport=null;
 function loadDashboardCharts(){
  if(chartImport)return;
  chartImport=import('./chart-module.js').then(({Chart})=>{
@@ -59,7 +59,9 @@ function loadDashboardCharts(){
   if(staff()&&state.loaded&&$('seccion-inicio').classList.contains('seccion-activa'))renderDashboardCharts();
  }).catch(()=>{chartImport=null;console.warn('No se pudieron cargar las gráficas; los datos de texto siguen disponibles.');});
 }
-`+'\n'+operations;
+`;
+if(!operations.includes("'use strict';"))throw Error('No se encontró el ámbito de operaciones');
+operations=operations.replace("'use strict';","'use strict';\n"+chartLoader);
 const supabase="import {createClient} from '@supabase/supabase-js';\nwindow.supabase={createClient};\n"+await read('js/supabase.js');
 const users=await read('js/usuarios.js');
 const recoveryJs=await read('js/recuperar.js');
