@@ -1,5 +1,8 @@
 // Prueba de navegador sin credenciales ni escrituras en Supabase.
-const { chromium } = require('playwright');
+const engines = require('playwright');
+const browserName=process.env.PROSTOCK_BROWSER||'chromium';
+if(!['chromium','firefox','webkit'].includes(browserName))throw Error('Navegador no soportado');
+const chromium=engines[browserName];
 const assert = require('node:assert/strict');
 
 (async () => {
@@ -16,7 +19,9 @@ const assert = require('node:assert/strict');
       assert.equal(await page.locator('#dashboard-app').isVisible(), false, 'El panel debe estar oculto sin sesión');
       assert.equal(await page.locator('#login-email').isVisible(), true);
       assert.equal(await page.locator('#login-password').isVisible(), true);
+      await page.waitForFunction(()=>!document.getElementById('btn-submit-login').disabled);
       assert.equal(await page.locator('#btn-submit-login').isEnabled(), true, 'El SDK debe inicializarse');
+      if(process.env.PROSTOCK_OPTIMIZED==='1')assert.equal(await page.evaluate(()=>typeof window.Chart),'undefined','Chart.js no debe cargarse antes de iniciar sesión');
       assert.equal(await page.locator('#btn-recover').isVisible(), true);
       assert.equal(await page.evaluate(() => typeof window.prostockInit), 'function');
       assert.equal(await page.evaluate(() => typeof window.prostockUsersSetRole), 'function');
