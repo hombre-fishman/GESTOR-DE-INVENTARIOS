@@ -1,0 +1,6 @@
+{
+  "framework": null,
+  "installCommand": "npm --prefix preview install --no-audit --no-fund",
+  "buildCommand": "npm --prefix preview run build",
+  "outputDirectory": "preview/dist"
+}
