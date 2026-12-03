@@ -34,8 +34,8 @@ const assert = require('node:assert/strict');
         window.supabaseClient = {from(table){
           const rows=data[table];
           if(!rows)throw new Error('Consulta no prevista: '+table);
-          const result={data:rows,error:null};
-          const q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,range:()=>Promise.resolve(result),
+          const result={data:rows,error:null};let selected=rows;
+          const q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,gte:(key,value)=>{selected=selected.filter(r=>r[key]>=value);(window.__prostockQueryWindows??=[]).push({table,key,value});return q;},range:(from,to)=>Promise.resolve({data:selected.slice(from,to+1),error:null}),
             single:()=>Promise.resolve({data:rows[0],error:null}),maybeSingle:()=>Promise.resolve({data:rows[0]||null,error:null}),then:(resolve,reject)=>Promise.resolve(result).then(resolve,reject)};
           return q;
         }};
@@ -106,6 +106,21 @@ const assert = require('node:assert/strict');
       await page.locator('#dashboard-refresh').click();
       await page.waitForFunction(()=>document.getElementById('stock-alarm').hidden&&document.getElementById('dash-alerts').textContent==='0');
       console.log('Aprobado: alarma, niveles de stock, consulta fuera de Inicio y resolución automática');
+
+      // Inicio consulta únicamente ventanas recientes; el histórico sigue disponible en Reportes.
+      await page.evaluate(async()=>{
+        const d=window.__prostockTestData;
+        d.ventas=[{id:99,cliente_id:null,total:40,metodo_pago:'EFECTIVO',estado:'COMPLETADA',created_at:'2020-01-01T12:00:00Z'}];
+        d.movimientos_inventario=[{id:99,producto_id:1,tipo:'ENTRADA',cantidad:8,motivo:'Histórico',created_at:'2020-01-01T12:00:00Z'}];
+        window.__prostockQueryWindows=[];
+        await window.prostockHomeRefresh();
+      });
+      await page.waitForFunction(()=>['ventas','movimientos_inventario'].every(t=>window.__prostockQueryWindows.some(q=>q.table===t&&q.key==='created_at')));
+      assert.equal(await page.locator('#dash-movements').innerText(),'0');
+      await page.evaluate(async()=>{mostrarSeccion('reportes',document.querySelector('#nav-menu [onclick*="reportes"]'));await window.prostockReportsRefresh();});
+      assert.match(await page.locator('#seccion-reportes').innerText(),/\$40\.00/);
+      await page.evaluate(()=>{window.__prostockTestData.ventas=[];window.__prostockTestData.movimientos_inventario=[];mostrarSeccion('inicio',document.querySelector('#nav-menu [onclick*="inicio"]'));});
+      console.log('Aprobado: ventana de consultas recientes e historial completo');
 
       // Navegación móvil y paginación: 45 productos, máximo 20 filas visibles.
       await page.evaluate(async()=>{
