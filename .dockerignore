@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!docker/
+!docker/nginx.conf
+!index.html
+!recuperar.html
+!css/
+!css/**
+!js/
+!js/**
