@@ -107,6 +107,32 @@ const assert = require('node:assert/strict');
       await page.waitForFunction(()=>document.getElementById('stock-alarm').hidden&&document.getElementById('dash-alerts').textContent==='0');
       console.log('Aprobado: alarma, niveles de stock, consulta fuera de Inicio y resolución automática');
 
+      // Directorio y permisos visuales usando respuestas simuladas.
+      await page.evaluate(async ()=>{
+        window.supabaseClient.functions={invoke:async(_name,{body})=>({
+          data:body.action==='list'?{canManageAccess:true,profiles:[
+            {id:'admin',nombre:'Admin simulado',rol:'ADMIN',estado:'activo',email:'admin@example.com'},
+            {id:'staff',nombre:'Empleado simulado',rol:'EMPLEADO',estado:'pendiente',email:'staff@example.com'},
+            {id:'blocked',nombre:'Suspendido simulado',rol:'SUSPENDIDO',estado:'suspendido',email:'blocked@example.com'}
+          ]}:{ok:true},error:null})};
+        mostrarSeccion('usuarios',document.getElementById('nav-users'));
+        await window.prostockUsersRefresh();
+      });
+      assert.equal(await page.locator('#header-new-product').isVisible(),true);
+      assert.equal(await page.locator('#users-list article').count(),3);
+      assert.equal(await page.locator('#users-list [data-user-action]').count(),2);
+      await page.locator('#users-search').fill('staff@example.com');
+      assert.equal(await page.locator('#users-list article').count(),1);
+      await page.locator('#users-clear').click();
+      await page.locator('#users-state-filter').selectOption('suspendido');
+      assert.equal(await page.locator('#users-list article').count(),1);
+      assert.equal(await page.locator('#users-list [data-user-action="reactivate"]').count(),1);
+      await page.evaluate(async()=>{window.__prostockTestData.perfiles=[{rol:'EMPLEADO'}];await window.prostockInit({id:'staff'});});
+      assert.equal(await page.locator('#header-new-product').isVisible(),false);
+      assert.equal(await page.locator('#nav-users').isVisible(),false);
+      assert.equal(await page.locator('header button[onclick="abrirModalVenta()"]').isVisible(),true);
+      assert.equal(await page.locator('#users-list article').count(),0);
+      console.log('Aprobado: directorio y visibilidad según rol');
       await page.goto('http://127.0.0.1:8000/recuperar.html', {waitUntil:'domcontentloaded',timeout:90000});
       await page.waitForFunction(() => document.getElementById('status').textContent.includes('Enlace inválido'));
       assert.equal(await page.locator('#password-form').isVisible(), false, 'No aceptar un enlace sin token');
