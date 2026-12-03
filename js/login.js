@@ -56,8 +56,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (emailLabel) emailLabel.innerText = session.user.email;
                 if (avatar) avatar.innerText = session.user.email.charAt(0).toUpperCase();
 
-                if (typeof cargarProductos === 'function') {
-                    cargarProductos();
+                // Ejecutar consultas fuera del callback de autenticación.
+                if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
+                    setTimeout(() => {
+                        cargarProductos();
+                        cargarClientes();
+                        cargarProveedores();
+                    }, 0);
                 }
             } else {
                 pantallaLogin.classList.remove('hidden');
@@ -76,6 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btnSubmit.innerHTML = 'Verificando...';
             btnSubmit.disabled = true;
 
+            try {
             const { error } = await window.supabaseClient.auth.signInWithPassword({
                 email: email,
                 password: password
@@ -88,13 +94,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 formLogin.reset();
             }
             
-            btnSubmit.innerHTML = 'Ingresar al Sistema';
-            btnSubmit.disabled = false;
+            } catch (error) {
+                msjError.innerText = 'No fue posible conectar con el servicio. Intenta nuevamente.';
+                msjError.classList.remove('hidden');
+            } finally {
+                btnSubmit.innerHTML = 'Ingresar al Sistema';
+                btnSubmit.disabled = false;
+            }
         });
 
         if (btnLogout) {
             btnLogout.addEventListener('click', async () => {
-                await window.supabaseClient.auth.signOut();
+                const { error } = await window.supabaseClient.auth.signOut();
+                if (error) alert('No fue posible cerrar la sesión. Intenta nuevamente.');
             });
         }
     } else {
