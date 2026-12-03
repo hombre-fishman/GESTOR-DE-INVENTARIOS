@@ -32,22 +32,56 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
  #main-content { padding: 1rem; }
  #mobile-menu { position: relative; z-index: 41; }
 }
-.prostock-contrast #dashboard-app, .prostock-contrast #main-content, .prostock-contrast #prostock-sidebar { background:#fff !important; color:#111 !important; }
-.prostock-contrast #dashboard-app :is(p,h1,h2,h3,h4,td,th,label,span) { color:#111 !important; }
-.prostock-contrast button { border:2px solid #111 !important; }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
 @media print { body, #dashboard-app, #main-content { height:auto !important; overflow:visible !important; background:white !important; } #prostock-sidebar, header, button, [role="dialog"] { display:none !important; } table { width:100%; } }
 
-/* Tema oscuro: superficies y texto; el alto contraste tiene prioridad. */
-body.prostock-dark:not(.prostock-contrast) {background:#111827!important;color:#f3f4f6!important;color-scheme:dark;}
-body.prostock-dark:not(.prostock-contrast) :is(#main-content,#prostock-sidebar,#pantalla-login,nav) {background:#111827!important;color:#f3f4f6!important;}
-body.prostock-dark:not(.prostock-contrast) :is(.bg-white,[role="dialog"] > div) {background:#1f2937!important;color:#f3f4f6!important;border-color:#4b5563!important;}
-body.prostock-dark:not(.prostock-contrast) :is(p,h1,h2,h3,h4,label,td,th,span,a,button) {color:#f3f4f6!important;}
-body.prostock-dark:not(.prostock-contrast) :is(input,select,textarea,button:not([class*="bg-indigo"]):not([class*="bg-emerald"]),thead) {background:#263244!important;color:#fff!important;border-color:#64748b!important;}
-body.prostock-dark:not(.prostock-contrast) button:focus-visible {outline-color:#a5b4fc!important;}
 #nav-users[hidden] {display:none!important;}
 
 #dashboard-app.hidden {display:none!important;}
 
 #dash-activity-list, #dash-low-list { max-height: 28rem; overflow-y: auto; }
 #dashboard-alertas:focus { outline: 3px solid #4338ca; outline-offset: 3px; }
+
+/* Temas accesibles: los colores de los controles y sus iconos se heredan juntos. */
+body.prostock-dark:not(.prostock-contrast) {
+ --ps-bg:#111827; --ps-panel:#1f2937; --ps-control:#263244;
+ --ps-text:#f3f4f6; --ps-muted:#cbd5e1; --ps-border:#718096;
+ --ps-link:#c7d2fe; --ps-primary:#4338ca; --ps-success:#047857; --ps-focus:#c7d2fe;
+ color-scheme:dark;
+}
+body.prostock-contrast {
+ --ps-bg:#fff; --ps-panel:#fff; --ps-control:#fff;
+ --ps-text:#111; --ps-muted:#262626; --ps-border:#303030;
+ --ps-link:#24128a; --ps-primary:#222; --ps-success:#222; --ps-focus:#0044bb;
+ color-scheme:light;
+}
+body:is(.prostock-dark,.prostock-contrast) { background:var(--ps-bg)!important;color:var(--ps-text)!important; }
+body:is(.prostock-dark,.prostock-contrast) :is(#dashboard-app,#main-content,#prostock-sidebar,#pantalla-login,#nav-menu) {
+ background:var(--ps-bg)!important;color:var(--ps-text)!important;border-color:var(--ps-border)!important;
+}
+body:is(.prostock-dark,.prostock-contrast) :is(.bg-white,#prostock-sidebar > div:last-child,[role="dialog"] > div,dialog) {
+ background:var(--ps-panel)!important;color:var(--ps-text)!important;border-color:var(--ps-border)!important;
+}
+body:is(.prostock-dark,.prostock-contrast) :is(h1,h2,h3,h4,p,label,th,td,strong) {color:var(--ps-text)!important;}
+body:is(.prostock-dark,.prostock-contrast) :is([class*="text-stone-"],[class*="text-amber-"],[class*="text-sky-"],[class*="text-emerald-"]) {color:var(--ps-text)!important;}
+body:is(.prostock-dark,.prostock-contrast) :is(input,select,textarea,button) {
+ background:var(--ps-control)!important;color:var(--ps-text)!important;border:1px solid var(--ps-border)!important;
+}
+body:is(.prostock-dark,.prostock-contrast) :is(input,textarea)::placeholder {color:var(--ps-muted)!important;opacity:1;}
+body:is(.prostock-dark,.prostock-contrast) :is(thead,[class*="bg-stone-200"],[class*="bg-stone-100"]) {background:var(--ps-control)!important;color:var(--ps-text)!important;}
+body:is(.prostock-dark,.prostock-contrast) :is([class*="border-stone"],[class*="divide-stone"] > :not([hidden]) ~ :not([hidden])) {border-color:var(--ps-border)!important;}
+body:is(.prostock-dark,.prostock-contrast) :is(button.bg-indigo-600,.nav-item[aria-current="page"],button.bg-emerald-700,button.bg-emerald-600) {color:#fff!important;border-color:var(--ps-primary)!important;background:var(--ps-primary)!important;}
+body.prostock-dark:not(.prostock-contrast) :is(button.bg-emerald-700,button.bg-emerald-600) {background:var(--ps-success)!important;border-color:var(--ps-success)!important;}
+body:is(.prostock-dark,.prostock-contrast) :is(button,a) :is(span,svg,i) {color:inherit!important;}
+body:is(.prostock-dark,.prostock-contrast) :is(a,[data-dashboard-nav],#btn-recover) {color:var(--ps-link)!important;text-decoration:underline;}
+body:is(.prostock-dark,.prostock-contrast) [data-dashboard-nav] {background:transparent!important;border-color:transparent!important;padding:4px 0;}
+body:is(.prostock-dark,.prostock-contrast) :is(button,input,select,textarea,a,[tabindex]):focus-visible {outline:3px solid var(--ps-focus)!important;outline-offset:3px;}
+body:is(.prostock-dark,.prostock-contrast) button:disabled {opacity:.65;cursor:not-allowed;}
+body.prostock-dark:not(.prostock-contrast) #seccion-inicio article .metric-icon {background:#334155!important;color:#e0e7ff!important;}
+body.prostock-contrast #seccion-inicio article .metric-icon {background:#fff!important;color:#111!important;border:1px solid #303030;}
+body:is(.prostock-dark,.prostock-contrast) .metric-icon svg {color:inherit!important;stroke:currentColor;}
+body:is(.prostock-dark,.prostock-contrast) #user-avatar {background:var(--ps-primary)!important;color:#fff!important;}
+body:is(.prostock-dark,.prostock-contrast) #login-error {background:var(--ps-control)!important;border-color:var(--ps-border)!important;color:var(--ps-text)!important;}
+body:is(.prostock-dark,.prostock-contrast) dialog::backdrop {background:rgba(0,0,0,.65);}
+body.prostock-contrast :is(#dark-toggle,#contrast-toggle)[aria-pressed="true"] {background:#222!important;color:#fff!important;}
+body.prostock-dark:not(.prostock-contrast) :is(#dark-toggle,#contrast-toggle)[aria-pressed="true"] {background:#4338ca!important;color:#fff!important;}
