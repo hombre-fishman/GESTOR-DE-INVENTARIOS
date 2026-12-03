@@ -389,9 +389,11 @@
     <script src="js/supabase.js"></script>
     <script src="js/login.js"></script> 
     <script src="js/productos.js"></script>
+    <script src="js/clientes.js"></script>
+    <script src="js/proveedores.js"></script>
     
     <script>
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons();
 
         function mostrarSeccion(idSeccion, elementoClikeado) {
             document.querySelectorAll('.seccion-contenido').forEach(el => el.classList.remove('seccion-activa'));
@@ -417,6 +419,14 @@
         function cerrarModalVenta() { document.getElementById('modal-venta').classList.replace('flex', 'hidden'); }
 
         document.addEventListener('DOMContentLoaded', function() {
+            // Los formularios de escritura todavía no están implementados.
+            for (const id of ['form-producto', 'form-proveedor', 'form-cliente', 'form-venta']) {
+                document.getElementById(id)?.addEventListener('submit', event => {
+                    event.preventDefault();
+                    alert('El guardado de este módulo aún no está habilitado. No se han realizado cambios.');
+                });
+            }
+            if (!window.Chart) return;
             new Chart(document.getElementById('chart-ventas'), { 
                 type: 'line', 
                 data: { 
