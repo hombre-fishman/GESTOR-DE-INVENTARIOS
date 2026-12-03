@@ -14,7 +14,7 @@
     <!-- Supabase SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
     <!-- Estilo personalizado local -->
-    <link rel="stylesheet" href="css/style.css?v=4bd33e2b734a">
+    <link rel="stylesheet" href="css/style.css?v=dbcd7976c211">
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
@@ -412,6 +412,7 @@
             document.querySelectorAll('.seccion-contenido').forEach(el => el.classList.remove('seccion-activa'));
             document.getElementById('seccion-' + idSeccion).classList.add('seccion-activa');
             if(idSeccion==='inicio')window.prostockHomeRefresh?.();
+            if(idSeccion==='reportes')window.prostockReportsRefresh?.();
             document.getElementById('titulo-seccion').innerText = idSeccion.charAt(0).toUpperCase() + idSeccion.slice(1);
             
             if (elementoClikeado) {
@@ -434,7 +435,7 @@
         function cerrarModalVenta() { document.getElementById('modal-venta').classList.replace('flex', 'hidden'); }
 
     </script>
-    <script src="js/operaciones.js?v=a69c9800ef93"></script>
+    <script src="js/operaciones.js?v=0a654f3287fa"></script>
     <script src="js/usuarios.js?v=a16d4f0b8d43"></script>
 </body>
 </html>
