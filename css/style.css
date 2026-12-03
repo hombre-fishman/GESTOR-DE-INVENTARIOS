@@ -46,3 +46,5 @@ body.prostock-dark:not(.prostock-contrast) :is(p,h1,h2,h3,h4,label,td,th,span,a,
 body.prostock-dark:not(.prostock-contrast) :is(input,select,textarea,button:not([class*="bg-indigo"]):not([class*="bg-emerald"]),thead) {background:#263244!important;color:#fff!important;border-color:#64748b!important;}
 body.prostock-dark:not(.prostock-contrast) button:focus-visible {outline-color:#a5b4fc!important;}
 #nav-users[hidden] {display:none!important;}
+
+#dashboard-app.hidden {display:none!important;}
