@@ -105,3 +105,21 @@ body.prostock-contrast :is(.stock-alarm,.stock-level)[data-level]{--stock-bg:#ff
 body:is(.prostock-dark,.prostock-contrast) #stock-alarm button{color:var(--stock-ink)!important;background:var(--stock-bg)!important;border-color:var(--stock-border)!important;}
 @media(max-width:767px){.stock-alarm{position:static;gap:8px;padding:10px;}.stock-alarm-preview{display:none;}}
 @media print{#stock-alarm{position:static;box-shadow:none;}}
+
+/* Reportes: barras con texto equivalente y vista de impresión aislada. */
+.report-bar{height:.65rem;background:#d1d5db;border-radius:999px;overflow:hidden}
+.report-bar>div{height:100%;background:#4338ca;border-radius:999px}
+body.prostock-dark:not(.prostock-contrast) .report-bar{background:#475569}
+body.prostock-dark:not(.prostock-contrast) .report-bar>div{background:#a5b4fc}
+body.prostock-contrast .report-bar{background:#fff;border:1px solid #222}
+body.prostock-contrast .report-bar>div{background:#222}
+@media print{
+ body:has(#seccion-reportes.seccion-activa) :is(#stock-alarm,.report-controls,#prostock-sidebar){display:none!important}
+ body:has(#seccion-reportes.seccion-activa) #main-content{margin:0!important;padding:0!important;width:100%!important}
+ body:has(#seccion-reportes.seccion-activa) #dashboard-app{display:block!important}
+ body:has(#seccion-reportes.seccion-activa) #seccion-reportes :is(div,article,section,h3,h4,p,span,strong,table,th,td){color:#111!important;background:white!important;border-color:#888!important;box-shadow:none!important}
+ body:has(#seccion-reportes.seccion-activa) #seccion-reportes .report-bar>div{background:#444!important;print-color-adjust:exact}
+ #seccion-reportes .report-table{overflow:visible!important}
+ #seccion-reportes tr{break-inside:avoid}
+ #seccion-reportes thead{display:table-header-group}
+}
