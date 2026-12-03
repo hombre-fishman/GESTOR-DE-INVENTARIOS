@@ -1,21 +1,15 @@
 # Gestión de usuarios de PROSTOCK
 
-La interfaz incorpora búsqueda por nombre o correo, filtros de rol y estado, fecha de registro y último acceso. El botón de alta de productos se oculta salvo para ADMIN. El servicio anterior sigue siendo compatible: no se inventan estados ni fechas y las acciones de suspensión no se muestran sin la capacidad devuelta por el servidor.
+La interfaz incorpora búsqueda por nombre o correo, filtros de rol y estado, fecha de registro y último acceso. El botón de alta de productos se oculta salvo para ADMIN.
 
-## Despliegue coordinado pendiente de autorización
+## Despliegue
 
-La función prostock-users actualizada de GitHub NO debe desplegarse antes de adaptar la restricción de perfiles en Supabase (proyecto xxfgmsrsgnqlzwsbsjjv). Actualmente perfiles_rol_check solo permite ADMIN y EMPLEADO.
+En el proyecto xxfgmsrsgnqlzwsbsjjv se aplicó la migración registrada por Supabase 20261203045303_prostock_suspension_empleados. La Edge Function prostock-users se desplegó en su versión 2 con validación explícita del usuario y del rol ADMIN. Se conserva verify_jwt=false del despliegue anterior: la función valida el bearer mediante Auth getUser antes de realizar acciones.
 
-Propuesta de DDL para revisión (todavía no aplicada; no es una migración generada):
+La suspensión cambia el rol EMPLEADO a SUSPENDIDO; la reactivación lo restaura a EMPLEADO. Las operaciones condicionales no afectan administradores. El perfil, ventas y movimientos se conservan. Las políticas RLS y RPC consultan el rol actual en la base de datos. Una sesión suspendida pierde acceso a los datos de negocio aunque conserve un JWT anterior. El frontend revisa el rol durante las actualizaciones y cada 20 segundos mientras la pestaña está visible, limpia los datos y solicita cierre de sesión si el acceso se revoca. La suspensión no elimina la cuenta ni revoca por sí sola todos los JWT; el perfil propio sigue consultable por su política. Tampoco borra copias de datos descargadas previamente. No se cambió SMTP.
 
-```sql
-alter table public.perfiles drop constraint perfiles_rol_check;
-alter table public.perfiles add constraint perfiles_rol_check
-  check (rol in ('ADMIN','EMPLEADO','SUSPENDIDO'));
-```
+## Validaciones
 
-Las políticas y las funciones privadas consultadas permiten operaciones de negocio exclusivamente a ADMIN/EMPLEADO o ADMIN. La suspensión conservaría el perfil, ventas y movimientos, y retiraría los permisos de negocio en las siguientes solicitudes, aun con un JWT anterior. No equivale a revocar el JWT ni a borrar la cuenta. El perfil propio sigue visible conforme a su política actual. No se habilitará suspensión de administradores. Antes de desplegar, comprobar todas las políticas, RPC y concesiones aplicables; probar suspensión y reactivación bajo transacción revertida con una cuenta de prueba, comprobar la bitácora y el cierre de sesión/limpieza de datos en el navegador al perder el rol. No modificar cuentas reales durante pruebas automáticas.
+Se ejecutó una prueba SQL transaccional revertida: perfil suspendido, ocho tablas de negocio sin filas visibles, cuatro RPC de inventario/ventas rechazadas con 42501, cambio de rol propio rechazado y reactivación con acceso a productos. Tras rollback: un ADMIN, dos EMPLEADO y cero SUSPENDIDO. Se añadió prueba de navegador con datos simulados para filtros, visibilidad y limpieza de sesión. Falta validar el flujo autenticado de la nueva Edge Function desde cuentas de prueba reales y confirmar el resultado de GitHub Actions. Las pruebas SQL no verifican la entrega de correo ni sustituyen la prueba del endpoint.
 
-Después de aprobar y aplicar la migración, desplegar la Edge Function prostock-users conservando su autenticación explícita y comprobar su versión y respuesta. La consulta administrativa usa Auth Admin solo en el servidor. La clave service_role nunca se entrega al navegador. Verificar que un empleado no pueda listar ni cambiar usuarios, que un administrador no pueda suspender administradores, y que un empleado suspendido no pueda consultar ni modificar datos de negocio ni ejecutar RPC de inventario/ventas. Confirmar que una reactivación restaura el acceso. Conservar las configuraciones SMTP, GitHub Pages y los demás proyectos.
-
-Las pruebas del navegador simulan respuestas; no prueban todavía los permisos del nuevo endpoint en producción.
+Security Advisor mantiene la advertencia de protección contra contraseñas filtradas desactivada. No se cambió esa configuración.
