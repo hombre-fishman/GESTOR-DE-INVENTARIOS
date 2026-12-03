@@ -12,7 +12,7 @@ permissions:
 jobs:
   validar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,6 +30,12 @@ jobs:
           curl --fail --silent --show-error http://127.0.0.1:8000/ | grep -qi prostock
           curl --fail --silent --show-error http://127.0.0.1:8000/recuperar.html | grep -qi contraseña
           curl --fail --silent --show-error http://127.0.0.1:8000/js/operaciones.js >/dev/null
+      - name: Instalar Chromium para pruebas de interfaz
+        run: |
+          npm install --prefix "$RUNNER_TEMP/prostock-browser" --no-save --no-package-lock playwright@1.56.1
+          "$RUNNER_TEMP/prostock-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verificar interfaz pública en escritorio y móvil
+        run: NODE_PATH="$RUNNER_TEMP/prostock-browser/node_modules" node tests/browser-smoke.cjs
       - name: Mostrar logs en caso de error
         if: failure()
         run: docker compose -p prostock logs
