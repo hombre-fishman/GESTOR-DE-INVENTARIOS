@@ -265,7 +265,8 @@ function renderReports(){
  if(admin()){
   const actions=node('div',undefined,'report-controls flex flex-wrap gap-2 mb-4');
   const verify=async fn=>{try{guard(true);if(await checkCurrentRole(state.epoch))fn();}catch(e){notify(e);}};
-  actions.append(btn('Exportar CSV',()=>verify(()=>exportCsv('prostock-'+reportFilters.mode+'.csv',headers,csvRows))),btn('Imprimir / guardar PDF',()=>verify(()=>window.print())));
+  const filename='prostock-'+reportFilters.mode+'.csv';
+  actions.append(btn('Exportar CSV',()=>verify(()=>exportCsv(filename,headers,csvRows))),btn('Imprimir / guardar PDF',()=>verify(()=>window.print())));
   if(extra)actions.append(btn('Exportar ranking CSV',()=>verify(()=>exportCsv('prostock-ranking.csv',extra.headers,extra.rows))));
   root.append(actions);
  }
@@ -273,7 +274,9 @@ function renderReports(){
 }
 window.prostockReportsRefresh=async()=>{
  if(!staff())return;
- try{await refresh();}catch(e){notify(e);}
+ const root=section('reportes');root.replaceChildren(node('p','Consultando datos de Supabase…','p-4'));
+ const epoch=state.epoch;
+ try{await refresh();}catch(e){if(epoch===state.epoch&&staff())root.replaceChildren(node('p','No se pudo actualizar el reporte. Intenta nuevamente.','p-4'),btn('Reintentar',()=>window.prostockReportsRefresh()));}
 };
 
 function render(){
@@ -299,7 +302,7 @@ function render(){
  searchText:x=>[...saleRow(x),new Date(x.created_at).toISOString().slice(0,10)].join(' '),statusValue:x=>x.estado,statuses:[['COMPLETADA','Completadas'],['CANCELADA','Canceladas']],emptyText:'Aún no hay ventas visibles para tu usuario. Usa Registrar venta para crear una.',
  makeRow:x=>[...saleRow(x),[btn('Ver detalle',()=>showSaleDetails(x,saleName(x))),...(admin()&&x.estado==='COMPLETADA'?[btn('Cancelar',()=>cancelSale(x))]:[])]],
  actions:[btn('Registrar venta',saleStart),...(admin()?[btn('Exportar CSV',()=>exportCsv('ventas-prostock.csv',['Folio','Cliente','Fecha','Método','Total','Estado'],saleRows))]:[])]});
- renderReports();
+ if($('seccion-reportes').classList.contains('seccion-activa'))renderReports();
  renderDashboard();
 }
 const dateKey=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
@@ -452,7 +455,7 @@ $('contrast-toggle').addEventListener('click',()=>{const on=document.body.classL
 document.addEventListener('prostock-theme-change',()=>{if(staff()&&state.loaded)renderDashboardCharts();});
 $('dashboard-refresh').addEventListener('click',async()=>{try{guard();await refresh();}catch(e){notify(e);}});
 $('dashboard-period').addEventListener('change',()=>{if(staff())renderDashboardCharts();});
-for(const button of document.querySelectorAll('[data-dashboard-nav]'))button.addEventListener('click',()=>{const target=button.dataset.dashboardNav;if(!staff())return;if(target==='alertas'){$('dashboard-alertas').focus();$('dashboard-alertas').scrollIntoView({block:'nearest'});return;}const nav=[...document.querySelectorAll('#nav-menu .nav-item')].find(x=>x.getAttribute('onclick')?.includes("'"+target+"'"));mostrarSeccion(target,nav);});
+for(const button of document.querySelectorAll('[data-dashboard-nav]'))button.addEventListener('click',()=>{const target=button.dataset.dashboardNav;if(!staff())return;if(target==='alertas'){$('dashboard-alertas').focus();$('dashboard-alertas').scrollIntoView({block:'nearest'});return;}if(target==='reportes')Object.assign(reportFilters,{mode:'movimientos',from:'',to:'',kind:''});const nav=[...document.querySelectorAll('#nav-menu .nav-item')].find(x=>x.getAttribute('onclick')?.includes("'"+target+"'"));mostrarSeccion(target,nav);});
 $('stock-alarm-open').addEventListener('click',async()=>{
  if(!staff())return;
  const nav=document.querySelector('#nav-menu [onclick*="\'inicio\'"]');
