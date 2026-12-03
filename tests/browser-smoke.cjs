@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 (async () => {
   const browser = await chromium.launch({ headless: true });
   try {
-    for (const viewport of [{width:1280,height:800},{width:390,height:844}]) {
+    for (const viewport of [{width:1280,height:800},{width:375,height:812}]) {
       const context = await browser.newContext({viewport});
       const page = await context.newPage();
       const errors = [];
@@ -106,6 +106,33 @@ const assert = require('node:assert/strict');
       await page.locator('#dashboard-refresh').click();
       await page.waitForFunction(()=>document.getElementById('stock-alarm').hidden&&document.getElementById('dash-alerts').textContent==='0');
       console.log('Aprobado: alarma, niveles de stock, consulta fuera de Inicio y resolución automática');
+
+      // Navegación móvil y paginación: 45 productos, máximo 20 filas visibles.
+      await page.evaluate(async()=>{
+        const d=window.__prostockTestData,base=d.productos[0];
+        d.productos=Array.from({length:45},(_,i)=>({...base,id:i+1,nombre:'Producto '+(i+1),codigo:'SIM-'+(i+1),stock:10}));
+        await window.prostockInit({id:'test-theme-paging'});
+      });
+      if(viewport.width<768){
+        await page.locator('#mobile-menu').click();
+        assert.equal(await page.locator('#prostock-sidebar').isVisible(),true);
+        assert.equal(await page.locator('#mobile-menu').getAttribute('aria-expanded'),'true');
+        await page.locator('#nav-menu button').filter({hasText:'Productos'}).click();
+        assert.equal(await page.locator('#mobile-menu').getAttribute('aria-expanded'),'false');
+        assert.equal(await page.locator('#prostock-sidebar').isVisible(),false);
+        await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+        assert.equal(await page.locator('#mobile-menu').isVisible(),true);
+        assert.equal(await page.evaluate(()=>document.getElementById('mobile-menu').getBoundingClientRect().top>=0),true);
+      }else await page.evaluate(()=>mostrarSeccion('productos',document.querySelector('#nav-menu [onclick*="productos"]')));
+      const productTable=page.locator('#seccion-productos');
+      assert.equal(await productTable.locator('tbody tr').count(),20);
+      await productTable.getByRole('button',{name:'Siguiente',exact:true}).click();
+      assert.equal(await productTable.locator('tbody tr').count(),20);
+      assert.match(await productTable.locator('tbody tr').first().innerText(),/Producto 21/);
+      await productTable.getByRole('searchbox').fill('SIM-45');
+      assert.equal(await productTable.locator('tbody tr').count(),1);
+      assert.match(await productTable.locator('tbody tr').first().innerText(),/Producto 45/);
+      console.log('Aprobado: navegación móvil y búsqueda de productos paginados');
 
       // Reportes: canceladas no suman a ingresos ni al ranking.
       await page.evaluate(async()=>{
