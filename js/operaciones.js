@@ -25,10 +25,10 @@ const select=(id,rows,placeholder,label)=>{const el=$(id);el.replaceChildren(new
 async function all(table,columns='*'){
  const rows=[];for(let offset=0;;offset+=500){const batch=unwrap(await db().from(table).select(columns).order('id').range(offset,offset+499));rows.push(...batch);if(batch.length<500)return rows;}
 }
-function table(sectionName,headers,rows,actions){
+function table(sectionName,headers,rows,actions,emptyMessage='No hay registros.'){
  const root=section(sectionName);root.replaceChildren();
  if(actions?.length){const bar=node('div',undefined,'flex flex-wrap gap-2 mb-4');bar.append(...actions);root.append(bar);}
- if(!rows.length){root.append(node('p','No hay registros.','py-8 text-center text-stone-600'));return;}
+ if(!rows.length){root.append(node('p',emptyMessage,'py-8 text-center text-stone-600'));return;}
  const wrap=node('div',undefined,'overflow-x-auto');const t=node('table',undefined,'w-full text-left text-sm text-stone-800');
  const head=node('thead',undefined,'bg-stone-200/60');const hr=node('tr');
  for(const h of headers){const th=node('th',h,'px-4 py-3');th.scope='col';hr.append(th);}head.append(hr);t.append(head);
@@ -86,6 +86,57 @@ function exportCsv(filename,headers,rows){
  const blob=new Blob(['\uFEFF'+[headers,...rows].map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'});
  const url=URL.createObjectURL(blob);const a=node('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+// Los directorios comparten controles de consulta; no se cambian permisos.
+const normalizeSearch=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-MX');
+function filteredList({name,label,records,headers,searchText,statusValue,statuses,makeRow,actions,emptyText}){
+ const search=node('input',undefined,'border rounded-lg px-3 py-2 text-sm w-full sm:w-auto');
+ search.type='search';search.placeholder='Buscar '+label;search.setAttribute('aria-label','Buscar '+label);
+ const filter=node('select',undefined,'border rounded-lg px-3 py-2 text-sm');
+ filter.setAttribute('aria-label','Filtrar '+label+' por estado');
+ filter.add(new Option('Todos los estados',''));
+ for(const [key,value] of statuses)filter.add(new Option(value,key));
+ const count=node('span',undefined,'text-sm text-stone-600 self-center');
+ count.setAttribute('role','status');
+ const clearFilters=btn('Limpiar filtros',()=>{search.value='';filter.value='';draw();search.focus();});
+ const reload=btn('Actualizar',async()=>{try{guard();await refresh();}catch(e){notify(e);}});
+ function draw(){
+  const query=normalizeSearch(search.value.trim());
+  const visible=records.filter(row=>(!filter.value||statusValue(row)===filter.value)&&(!query||normalizeSearch(searchText(row)).includes(query)));
+  count.textContent=visible.length+' de '+records.length+' registros';
+  const focused=document.activeElement;
+  table(name,headers,visible.map(makeRow),[...actions,reload,search,filter,clearFilters,count],records.length?'No hay coincidencias. Cambia o limpia los filtros.':emptyText);
+  if((focused===search||focused===filter)&&focused.isConnected)focused.focus();
+ }
+ search.addEventListener('input',draw);filter.addEventListener('change',draw);draw();
+}
+async function showSaleDetails(sale,clientName){
+ try{
+  guard();
+  const epoch=state.epoch;
+  const records=unwrap(await db().from('detalle_ventas').select('id,producto_id,cantidad,precio_unitario,subtotal').eq('venta_id',sale.id).order('id'));
+  if(epoch!==state.epoch||!staff())return;
+  document.getElementById('prostock-sale-details')?.remove();
+  const dialog=node('dialog',undefined,'rounded-2xl border border-stone-300 p-5 w-[92vw] max-w-2xl max-h-[85dvh] overflow-auto bg-white text-stone-900 shadow-xl');
+  dialog.id='prostock-sale-details';dialog.setAttribute('aria-labelledby','prostock-sale-details-title');
+  const heading=node('h3','Detalle de venta #'+sale.id,'font-bold text-lg mb-3');heading.id='prostock-sale-details-title';
+  const info=node('p',clientName+' · '+new Date(sale.created_at).toLocaleString('es-MX')+' · '+sale.metodo_pago+' · '+sale.estado,'text-sm mb-4');
+  const wrap=node('div',undefined,'overflow-x-auto');
+  const t=node('table',undefined,'w-full text-sm text-left');const head=node('thead');const tr=node('tr');
+  for(const label of ['Producto','Cantidad','Precio unitario','Subtotal']){const th=node('th',label,'p-2 border-b');th.scope='col';tr.append(th);}head.append(tr);t.append(head);
+  const body=node('tbody');
+  for(const detail of records){
+   const row=node('tr');const product=state.products.find(p=>String(p.id)===String(detail.producto_id));
+   for(const value of [product?.nombre||'Producto #'+detail.producto_id,String(detail.cantidad),money(detail.precio_unitario),money(detail.subtotal)])row.append(node('td',value,'p-2 border-b'));
+   body.append(row);
+  }
+  t.append(body);wrap.append(t);
+  dialog.append(heading,info,wrap);
+  if(!records.length)dialog.append(node('p','No hay detalles disponibles para esta venta.','py-3'));
+  dialog.append(node('p','Total registrado: '+money(sale.total),'font-semibold my-4'),btn('Cerrar',()=>dialog.close()));
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);dialog.showModal();
+ }catch(e){notify(e);}
+}
 function render(){
  const cats=new Map(state.categories.map(x=>[x.id,x.nombre]));
  const clients=new Map(state.clients.map(x=>[x.id,x.nombre]));
@@ -94,10 +145,21 @@ function render(){
  const productRows=()=>state.products.filter(x=>[x.nombre,x.codigo].some(v=>String(v).toLowerCase().includes(search.value.toLowerCase()))).map(x=>[x.nombre,x.codigo,cats.get(x.categoria_id)||'Sin categoría',String(x.stock)+(x.stock<=x.stock_minimo?' · Bajo':''),money(x.precio_venta),x.activo?'Activo':'Inactivo',[...(admin()?[btn('Editar',()=>start('producto',x)),x.activo?btn('Dar de baja',()=>deactivate('productos',x)):btn('Reactivar',async()=>{try{await save('productos',x.id,{activo:true});await refresh();}catch(e){notify(e);}})]:[]),...(x.activo?[btn('Movimiento',()=>move(x))]:[])]]);
  const showProducts=()=>table('productos',['Producto','SKU','Categoría','Stock','Precio','Estado','Acciones'],productRows(),[...(admin()?[btn('Nuevo producto',()=>start('producto'))]:[]),search]);
  search.addEventListener('input',()=>{showProducts();search.focus();});showProducts();
- table('proveedores',['Proveedor','Contacto','Teléfono','Correo','Estado','Acciones'],state.suppliers.map(x=>[x.nombre,x.contacto,x.telefono,x.email,x.activo?'Activo':'Inactivo',admin()?[btn('Editar',()=>start('proveedor',x)),x.activo?btn('Dar de baja',()=>deactivate('proveedores',x)):btn('Reactivar',async()=>{try{await save('proveedores',x.id,{activo:true});await refresh();}catch(e){notify(e);}})]:[]]),admin()?[btn('Nuevo proveedor',()=>start('proveedor'))]:[]);
- table('clientes',['Cliente','Teléfono','Correo','Dirección','Estado','Acciones'],state.clients.map(x=>[x.nombre,x.telefono,x.correo,x.direccion,x.activo?'Activo':'Inactivo',x.activo?[btn('Editar',()=>start('cliente',x))]:[]]),[btn('Nuevo cliente',()=>start('cliente'))]);
- const saleRows=state.sales.slice().reverse().map(x=>[String(x.id),clients.get(x.cliente_id)||'Mostrador',new Date(x.created_at).toLocaleString('es-MX'),x.metodo_pago,money(x.total),x.estado]);
- table('ventas',['Folio','Cliente','Fecha','Método','Total','Estado','Acciones'],saleRows.map((r,i)=>[...r,admin()&&r[5]==='COMPLETADA'?[btn('Cancelar',()=>cancelSale(state.sales[state.sales.length-1-i]))]:[]]),[btn('Registrar venta',saleStart),...(admin()?[btn('Exportar CSV',()=>exportCsv('ventas-prostock.csv',['Folio','Cliente','Fecha','Método','Total','Estado'],saleRows))]:[])]);
+ const activeStates=[['activo','Activos'],['inactivo','Inactivos']];
+ filteredList({name:'proveedores',label:'proveedores por nombre, contacto o correo',records:state.suppliers,headers:['Proveedor','Contacto','Teléfono','Correo','Estado','Acciones'],
+ searchText:x=>[x.nombre,x.contacto,x.telefono,x.email].join(' '),statusValue:x=>x.activo?'activo':'inactivo',statuses:activeStates,emptyText:'Aún no hay proveedores registrados.',
+ makeRow:x=>[x.nombre,x.contacto,x.telefono,x.email,x.activo?'Activo':'Inactivo',admin()?[btn('Editar',()=>start('proveedor',x)),x.activo?btn('Dar de baja',()=>deactivate('proveedores',x)):btn('Reactivar',async()=>{try{await save('proveedores',x.id,{activo:true});await refresh();}catch(e){notify(e);}})]:[]],actions:admin()?[btn('Nuevo proveedor',()=>start('proveedor'))]:[]});
+ filteredList({name:'clientes',label:'clientes por nombre, teléfono o correo',records:state.clients,headers:['Cliente','Teléfono','Correo','Dirección','Estado','Acciones'],
+ searchText:x=>[x.nombre,x.telefono,x.correo,x.direccion].join(' '),statusValue:x=>x.activo?'activo':'inactivo',statuses:activeStates,emptyText:'Aún no hay clientes registrados. Usa Nuevo cliente para agregar el primero.',
+ makeRow:x=>[x.nombre,x.telefono,x.correo,x.direccion,x.activo?'Activo':'Inactivo',x.activo?[btn('Editar',()=>start('cliente',x))]:[]],actions:[btn('Nuevo cliente',()=>start('cliente'))]});
+ const saleName=x=>x.cliente_id==null?'Mostrador':clients.get(x.cliente_id)||'Cliente #'+x.cliente_id;
+ const saleRow=x=>[String(x.id),saleName(x),new Date(x.created_at).toLocaleString('es-MX'),x.metodo_pago,money(x.total),x.estado];
+ const sales=state.sales.slice().reverse();
+ const saleRows=sales.map(saleRow);
+ filteredList({name:'ventas',label:'ventas por folio, cliente o fecha',records:sales,headers:['Folio','Cliente','Fecha','Método','Total','Estado','Acciones'],
+ searchText:x=>[...saleRow(x),new Date(x.created_at).toISOString().slice(0,10)].join(' '),statusValue:x=>x.estado,statuses:[['COMPLETADA','Completadas'],['CANCELADA','Canceladas']],emptyText:'Aún no hay ventas visibles para tu usuario. Usa Registrar venta para crear una.',
+ makeRow:x=>[...saleRow(x),[btn('Ver detalle',()=>showSaleDetails(x,saleName(x))),...(admin()&&x.estado==='COMPLETADA'?[btn('Cancelar',()=>cancelSale(x))]:[])]],
+ actions:[btn('Registrar venta',saleStart),...(admin()?[btn('Exportar CSV',()=>exportCsv('ventas-prostock.csv',['Folio','Cliente','Fecha','Método','Total','Estado'],saleRows))]:[])]});
  const reportRows=state.movements.slice().reverse().map(x=>[state.products.find(p=>p.id===x.producto_id)?.nombre||String(x.producto_id),x.tipo,String(x.cantidad),x.motivo,new Date(x.created_at).toLocaleString('es-MX')]);
  table('reportes',['Producto','Tipo','Cantidad','Motivo','Fecha'],reportRows,admin()?[btn('Exportar CSV',()=>exportCsv('movimientos-prostock.csv',['Producto','Tipo','Cantidad','Motivo','Fecha'],reportRows)),btn('Imprimir / PDF',()=>window.print())]:[]);
  const now=new Date();const month=x=>{const d=new Date(x.created_at);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();};
@@ -120,7 +182,7 @@ async function refresh(){
  all('movimientos_inventario','id,producto_id,tipo,cantidad,motivo,created_at')
  ]);if(epoch!==state.epoch)return;[state.products,state.categories,state.suppliers,state.clients,state.sales,state.movements]=result;render();
 }
-function clear(){state.epoch++;state.role=null;state.uid=null;window.prostockUsersSetRole?.(null);state.editing={};state.saleRequest=null;state.cart.clear();$('venta-carrito').replaceChildren();for(const k of ['products','categories','suppliers','clients','sales','movements'])state[k]=[];for(const c of state.charts)c.destroy();state.charts=[];for(const k of ['productos','proveedores','clientes','ventas','reportes'])section(k)?.replaceChildren();for(const k of ['producto','proveedor','cliente','venta'])close(k);for(const h of document.querySelectorAll('#seccion-inicio h3'))h.textContent='—';$('user-role').textContent='';document.querySelectorAll('[onclick="abrirModalProducto()"]').forEach(b=>b.disabled=true);}
+function clear(){document.getElementById('prostock-sale-details')?.remove();state.epoch++;state.role=null;state.uid=null;window.prostockUsersSetRole?.(null);state.editing={};state.saleRequest=null;state.cart.clear();$('venta-carrito').replaceChildren();for(const k of ['products','categories','suppliers','clients','sales','movements'])state[k]=[];for(const c of state.charts)c.destroy();state.charts=[];for(const k of ['productos','proveedores','clientes','ventas','reportes'])section(k)?.replaceChildren();for(const k of ['producto','proveedor','cliente','venta'])close(k);for(const h of document.querySelectorAll('#seccion-inicio h3'))h.textContent='—';$('user-role').textContent='';document.querySelectorAll('[onclick="abrirModalProducto()"]').forEach(b=>b.disabled=true);}
 window.prostockReset=clear;
 window.prostockInit=async user=>{
  if(state.uid===user.id&&staff())return;
