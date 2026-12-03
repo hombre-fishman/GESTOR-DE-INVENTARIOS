@@ -5,7 +5,7 @@ async function cargarClientes() {
 
     if (!contenedorClientes) return;
 
-    const client = window.supabaseClient || window.supabase;
+    const client = window.supabaseClient;
     if (!client) {
         console.error("Supabase no está inicializado.");
         return;
@@ -57,13 +57,13 @@ async function cargarClientes() {
 
                 htmlTabla += `
                     <tr class="border-b border-slate-700/50 hover:bg-slate-700/30 transition-colors">
-                        <td class="px-4 py-3 font-medium text-white">${nombre}</td>
-                        <td class="px-4 py-3 text-slate-400">${telefono}</td>
-                        <td class="px-4 py-3 text-slate-400">${correo}</td>
-                        <td class="px-4 py-3 text-slate-400 max-w-xs truncate">${direccion}</td>
+                        <td class="px-4 py-3 font-medium text-white">${escaparHTML(nombre)}</td>
+                        <td class="px-4 py-3 text-slate-400">${escaparHTML(telefono)}</td>
+                        <td class="px-4 py-3 text-slate-400">${escaparHTML(correo)}</td>
+                        <td class="px-4 py-3 text-slate-400 max-w-xs truncate">${escaparHTML(direccion)}</td>
                         <td class="px-4 py-3 text-right">
-                            <button onclick="editarCliente('${id}')" class="p-1.5 text-slate-400 hover:text-indigo-400 hover:bg-indigo-400/10 rounded transition-colors" title="Editar"><i data-lucide="edit" class="w-4 h-4"></i></button>
-                            <button onclick="eliminarCliente('${id}')" class="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-400/10 rounded transition-colors ml-1" title="Eliminar"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            <button type="button" disabled class="p-1.5 text-slate-400 hover:text-indigo-400 hover:bg-indigo-400/10 rounded transition-colors opacity-50 cursor-not-allowed" title="Editar (pendiente de implementación)"><i data-lucide="edit" class="w-4 h-4"></i></button>
+                            <button type="button" disabled class="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-400/10 rounded transition-colors ml-1 opacity-50 cursor-not-allowed" title="Eliminar (pendiente de implementación)"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                         </td>
                     </tr>
                 `;
@@ -88,7 +88,4 @@ async function cargarClientes() {
     }
 }
 
-// Carga automática al iniciar la página
-document.addEventListener('DOMContentLoaded', () => {
-    cargarClientes();
-});
+// La carga se realiza después de iniciar sesión desde login.js.

@@ -1,23 +1,14 @@
 const SUPABASE_URL = "https://xxfgmsrsgnqlzwsbsjjv.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_wZj42hB9EhFTZ0DU2JDsYw__NI5jPBz";
 
-// Modificado: Se asigna a window.supabaseClient para que login.js pueda acceder a la conexión
-window.supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_PUBLISHABLE_KEY
-);
-
-console.log("✅ Cliente de Supabase creado");
-
-async function probarConexion() {
-    // Modificado: Se utiliza window.supabaseClient en lugar de db
-    const { data, error } = await window.supabaseClient.auth.getSession();
-
-    if (error) {
-        console.error("❌ Error de conexión:", error);
-    } else {
-        console.log("✅ Conexión con Supabase funcionando", data);
+// Solo se utiliza una clave pública; las credenciales privilegiadas quedan en el servidor.
+// No imprimir sesiones: contienen tokens de acceso y de actualización.
+window.supabaseClient = null;
+try {
+    if (typeof window.supabase?.createClient !== 'function') {
+        throw new Error('No se cargó la biblioteca de Supabase');
     }
+    window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+} catch (error) {
+    console.error('No se pudo inicializar el servicio de autenticación.');
 }
-
-probarConexion();

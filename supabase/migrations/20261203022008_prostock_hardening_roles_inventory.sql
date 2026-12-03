@@ -1,0 +1,50 @@
+-- Permisos mínimos y reglas de roles de PROSTOCK.
+revoke all on table public.categorias, public.proveedores, public.perfiles, public.productos, public.movimientos_inventario, public.clientes, public.ventas, public.detalle_ventas from public, anon, authenticated;
+grant select on table public.categorias, public.proveedores, public.perfiles, public.productos, public.movimientos_inventario, public.clientes, public.ventas, public.detalle_ventas to authenticated;
+grant update (nombre) on public.perfiles to authenticated;
+grant insert (nombre,descripcion,activo), update (nombre,descripcion,activo) on public.categorias to authenticated;
+grant insert (nombre,contacto,telefono,email,direccion,activo), update (nombre,contacto,telefono,email,direccion,activo) on public.proveedores to authenticated;
+grant insert (codigo,nombre,descripcion,categoria_id,proveedor_id,precio_compra,precio_venta,stock_minimo,unidad,activo), update (codigo,nombre,descripcion,categoria_id,proveedor_id,precio_compra,precio_venta,stock_minimo,unidad,activo) on public.productos to authenticated;
+grant insert (nombre,telefono,correo,direccion), update (nombre,telefono,correo,direccion) on public.clientes to authenticated;
+alter policy "Ver categorias" on public.categorias using (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol in ('ADMIN','EMPLEADO')) and coalesce((select auth.jwt())->>'is_anonymous','false')='false');
+alter policy "Crear categorias" on public.categorias with check (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol='ADMIN') and coalesce((select auth.jwt())->>'is_anonymous','false')='false');
+alter policy "Editar categorias" on public.categorias using (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol='ADMIN') and coalesce((select auth.jwt())->>'is_anonymous','false')='false') with check (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol='ADMIN') and coalesce((select auth.jwt())->>'is_anonymous','false')='false');
+alter policy "Ver proveedores" on public.proveedores using (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol in ('ADMIN','EMPLEADO')) and coalesce((select auth.jwt())->>'is_anonymous','false')='false');
+alter policy "Crear proveedores" on public.proveedores with check (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol='ADMIN') and coalesce((select auth.jwt())->>'is_anonymous','false')='false');
+alter policy "Editar proveedores" on public.proveedores using (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol='ADMIN') and coalesce((select auth.jwt())->>'is_anonymous','false')='false') with check (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol='ADMIN') and coalesce((select auth.jwt())->>'is_anonymous','false')='false');
+alter policy "Ver productos" on public.productos using (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol in ('ADMIN','EMPLEADO')) and coalesce((select auth.jwt())->>'is_anonymous','false')='false');
+alter policy "Crear productos" on public.productos with check (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol='ADMIN') and coalesce((select auth.jwt())->>'is_anonymous','false')='false');
+alter policy "Editar productos" on public.productos using (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol='ADMIN') and coalesce((select auth.jwt())->>'is_anonymous','false')='false') with check (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol='ADMIN') and coalesce((select auth.jwt())->>'is_anonymous','false')='false');
+alter policy "Ver movimientos" on public.movimientos_inventario using (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol in ('ADMIN','EMPLEADO')) and coalesce((select auth.jwt())->>'is_anonymous','false')='false');
+alter policy "Usuarios autenticados pueden ver clientes" on public.clientes using (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol in ('ADMIN','EMPLEADO')) and coalesce((select auth.jwt())->>'is_anonymous','false')='false');
+alter policy "Usuarios autenticados pueden registrar clientes" on public.clientes with check (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol in ('ADMIN','EMPLEADO')) and coalesce((select auth.jwt())->>'is_anonymous','false')='false');
+alter policy "Usuarios autenticados pueden modificar clientes" on public.clientes using (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol in ('ADMIN','EMPLEADO')) and coalesce((select auth.jwt())->>'is_anonymous','false')='false') with check (exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol in ('ADMIN','EMPLEADO')) and coalesce((select auth.jwt())->>'is_anonymous','false')='false');
+alter policy "Usuarios autenticados pueden ver ventas" on public.ventas using ((exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol='ADMIN') and coalesce((select auth.jwt())->>'is_anonymous','false')='false') or ((exists (select 1 from public.perfiles p where p.id=(select auth.uid()) and p.rol in ('ADMIN','EMPLEADO')) and coalesce((select auth.jwt())->>'is_anonymous','false')='false') and usuario_id=(select auth.uid())));
+alter policy "Usuarios autenticados pueden ver detalle ventas" on public.detalle_ventas using (exists (select 1 from public.ventas v where v.id=venta_id));
+-- No permitir ventas parciales mientras se construye la RPC transaccional.
+alter policy "Usuarios autenticados pueden registrar ventas" on public.ventas with check (false);
+alter policy "Usuarios autenticados pueden registrar detalle ventas" on public.detalle_ventas with check (false);
+create schema prostock_private;
+revoke all on schema prostock_private from public, anon, authenticated;
+grant usage on schema prostock_private to authenticated;
+alter function public.crear_perfil_usuario() set schema prostock_private;
+revoke execute on function prostock_private.crear_perfil_usuario() from public, anon, authenticated;
+alter function public.registrar_movimiento(bigint,text,integer,text,bigint) set schema prostock_private;
+create or replace function prostock_private.registrar_movimiento(p_producto_id bigint,p_tipo text,p_cantidad integer,p_motivo text default null,p_proveedor_id bigint default null) returns bigint language plpgsql security definer set search_path='' as $$
+declare v_stock integer; v_id bigint;
+begin
+ if auth.uid() is null or coalesce(auth.jwt()->>'is_anonymous','false') <> 'false' or not exists(select 1 from public.perfiles where id=auth.uid() and rol in ('ADMIN','EMPLEADO')) then raise exception 'Acceso no autorizado' using errcode='42501'; end if;
+ if p_cantidad is null or p_cantidad<=0 then raise exception 'Cantidad inválida'; end if;
+ if p_tipo is null or p_tipo not in ('ENTRADA','SALIDA') then raise exception 'Tipo inválido'; end if;
+ select stock into v_stock from public.productos where id=p_producto_id and activo=true for update;
+ if not found then raise exception 'El producto no existe o está inactivo'; end if;
+ if p_tipo='SALIDA' and v_stock<p_cantidad then raise exception 'Stock insuficiente'; end if;
+ update public.productos set stock=case when p_tipo='ENTRADA' then stock+p_cantidad else stock-p_cantidad end,updated_at=now() where id=p_producto_id;
+ insert into public.movimientos_inventario(producto_id,tipo,cantidad,motivo,proveedor_id,usuario_id) values(p_producto_id,p_tipo,p_cantidad,p_motivo,p_proveedor_id,auth.uid()) returning id into v_id;
+ return v_id;
+end; $$;
+revoke execute on function prostock_private.registrar_movimiento(bigint,text,integer,text,bigint) from public,anon,authenticated;
+grant execute on function prostock_private.registrar_movimiento(bigint,text,integer,text,bigint) to authenticated;
+create function public.registrar_movimiento(p_producto_id bigint,p_tipo text,p_cantidad integer,p_motivo text default null,p_proveedor_id bigint default null) returns bigint language sql security invoker set search_path='' as $$ select prostock_private.registrar_movimiento(p_producto_id,p_tipo,p_cantidad,p_motivo,p_proveedor_id); $$;
+revoke execute on function public.registrar_movimiento(bigint,text,integer,text,bigint) from public,anon,authenticated;
+grant execute on function public.registrar_movimiento(bigint,text,integer,text,bigint) to authenticated;

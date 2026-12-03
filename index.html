@@ -12,7 +12,7 @@
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Supabase SDK -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
     <!-- Estilo personalizado local -->
     <link rel="stylesheet" href="css/style.css">
 
@@ -27,10 +27,10 @@
 <body class="bg-[#F5F3EF] text-stone-800 h-screen overflow-hidden selection:bg-indigo-100 selection:text-indigo-900">
 
     <!-- ================= CONTENEDOR DEL DASHBOARD ================= -->
-    <div id="dashboard-app" class="flex w-full h-full">
+    <div id="dashboard-app" class="hidden flex w-full h-full">
         
         <!-- Sidebar de Navegación -->
-        <aside class="w-64 bg-[#EBE8E1] border-r border-stone-300/60 flex flex-col justify-between hidden md:flex h-full shadow-sm">
+        <aside id="prostock-sidebar" class="w-64 bg-[#EBE8E1] border-r border-stone-300/60 flex flex-col justify-between hidden md:flex h-full shadow-sm">
             <div>
                 <div class="p-6 border-b border-stone-300/60 flex items-center space-x-3">
                     <div class="p-2 bg-indigo-600 rounded-xl shadow-md shadow-indigo-600/20 text-white">
@@ -61,6 +61,7 @@
                     <button onclick="mostrarSeccion('reportes', this)" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-stone-700 hover:bg-stone-300/50 hover:text-stone-900 active:bg-stone-300/80 font-medium transition-all focus:outline-none focus:ring-2 focus:ring-stone-400/30">
                         <i data-lucide="bar-chart-2" class="w-5 h-5"></i><span>Reportes</span>
                     </button>
+                <button type="button" id="nav-users" hidden onclick="mostrarSeccion('usuarios',this)" class="nav-item w-full px-4 py-3 rounded-xl text-left">Usuarios</button>
                 </nav>
             </div>
 
@@ -73,6 +74,7 @@
                         </div>
                         <div class="text-left w-24">
                             <p id="user-email" class="text-xs font-semibold text-stone-900 truncate w-full">Usuario Local</p>
+                            <p id="user-role" class="text-xs font-semibold text-stone-600"></p>
                             <p class="text-[11px] text-emerald-700 font-semibold flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-200"></span> En línea</p>
                         </div>
                     </div>
@@ -85,9 +87,12 @@
         </aside>
 
         <!-- Área Principal -->
-        <main class="flex-1 overflow-y-auto bg-[#F5F3EF] p-6 md:p-8">
+        <main id="main-content" class="flex-1 overflow-y-auto bg-[#F5F3EF] p-6 md:p-8">
             <header class="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-stone-300/60 gap-4">
                 <div>
+                    <button type="button" id="mobile-menu" aria-controls="prostock-sidebar" aria-expanded="false" class="md:hidden px-3 py-2 border rounded-lg">Menú</button>
+                    <button type="button" id="dark-toggle" aria-pressed="false" class="px-3 py-2 border rounded-lg">Modo oscuro</button>
+                    <button type="button" id="contrast-toggle" aria-pressed="false" class="px-3 py-2 border rounded-lg">Alto contraste</button>
                     <h2 id="titulo-seccion" class="text-2xl font-bold text-stone-900 tracking-tight">Inicio</h2>
                     <p id="subtitulo-seccion" class="text-stone-600 text-sm">Resumen de tu inventario y operaciones</p>
                 </div>
@@ -148,12 +153,12 @@
                 <!-- Gráficos -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm">
-                        <h4 class="text-sm font-bold text-stone-800 mb-4">Proyección de Ventas</h4>
-                        <canvas id="chart-ventas" class="w-full max-h-[250px]"></canvas>
+                        <h4 class="text-sm font-bold text-stone-800 mb-4">Ventas registradas en los últimos 7 días</h4>
+                        <canvas aria-label="Ventas registradas por día" role="img" id="chart-ventas" class="w-full max-h-[250px]"></canvas>
                     </div>
                     <div class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm">
                         <h4 class="text-sm font-bold text-stone-800 mb-4">Distribución por Categoría</h4>
-                        <canvas id="chart-categorias" class="w-full max-h-[250px]"></canvas>
+                        <canvas aria-label="Distribución de productos por categoría" role="img" id="chart-categorias" class="w-full max-h-[250px]"></canvas>
                     </div>
                 </div>
             </div>
@@ -223,45 +228,50 @@
                     <p class="text-stone-600 font-medium">Módulo de Reportes PDF en Construcción...</p>
                 </div>
             </div>
-        </main>
+        <section id="seccion-usuarios" class="seccion-contenido mt-6"><div class="bg-white p-5 rounded-xl border space-y-4">
+<h3 class="font-bold text-lg">Administración de usuarios</h3>
+<p>Invita a empleados autorizados. No se solicitan contraseñas.</p>
+<form id="invite-form" class="flex flex-wrap gap-2 items-end"><div><label for="invite-email">Correo del empleado</label><input id="invite-email" type="email" required maxlength="254" class="block border rounded-lg p-2"></div><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white">Enviar invitación</button></form>
+<p id="users-status" role="status"></p><button id="users-refresh" type="button" class="border rounded-lg p-2">Actualizar directorio</button><div id="users-list" class="space-y-2"></div>
+</div></section></main>
     </div>
 
     <!-- ================= MODALES DE CREACIÓN ================= -->
 
     <!-- Modal Producto -->
-    <div id="modal-producto" class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4 transition-all">
+    <div id="modal-producto" role="dialog" aria-modal="true" aria-label="producto" class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4 transition-all">
         <div class="bg-white border border-stone-200 rounded-2xl max-w-md w-full p-6 shadow-2xl">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-lg font-bold text-stone-900">Nuevo Producto</h3>
-                <button onclick="cerrarModalProducto()" class="p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="cerrarModalProducto()" type="button" aria-label="Cerrar ventana" class="p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form id="form-producto" class="space-y-4">
                 <div class="grid grid-cols-2 gap-4">
                     <div class="col-span-2">
-                        <label class="block text-xs font-bold text-stone-700 mb-1">Nombre del Producto</label>
+                        <label class="block text-xs font-bold text-stone-700 mb-1" for="prod-nombre">Nombre del Producto</label>
                         <input type="text" id="prod-nombre" required class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-stone-700 mb-1">SKU / Código</label>
-                        <input type="text" id="prod-sku" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                        <label class="block text-xs font-bold text-stone-700 mb-1" for="prod-sku">SKU / Código</label>
+                        <input type="text" id="prod-sku" required maxlength="50" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-stone-700 mb-1">Categoría</label>
+                        <label class="block text-xs font-bold text-stone-700 mb-1" for="prod-categoria">Categoría</label>
                         <select id="prod-categoria" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                             <option>Electrónica</option><option>Herramientas</option><option>Ropa</option><option>Otros</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-stone-700 mb-1">Stock Actual</label>
-                        <input type="number" id="prod-stock" required class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                        <label class="block text-xs font-bold text-stone-700 mb-1" for="prod-stock">Stock actual (se cambia mediante movimientos)</label>
+                        <input type="number" id="prod-stock" readonly class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-stone-700 mb-1">Stock Mínimo</label>
-                        <input type="number" id="prod-stock-min" required class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                        <label class="block text-xs font-bold text-stone-700 mb-1" for="prod-stock-min">Stock Mínimo</label>
+                        <input type="number" id="prod-stock-min" min="0" required class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                     </div>
                     <div class="col-span-2">
-                        <label class="block text-xs font-bold text-stone-700 mb-1">Precio Unitario ($)</label>
-                        <input type="number" step="0.01" id="prod-precio" required class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                        <label class="block text-xs font-bold text-stone-700 mb-1" for="prod-precio">Precio Unitario ($)</label>
+                        <input type="number" step="0.01" id="prod-precio" min="0" required class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                     </div>
                 </div>
                 <div class="flex justify-end space-x-3 pt-4 border-t border-stone-200/80">
@@ -273,28 +283,28 @@
     </div>
 
     <!-- Modal Proveedor -->
-    <div id="modal-proveedor" class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4 transition-all">
+    <div id="modal-proveedor" role="dialog" aria-modal="true" aria-label="proveedor" class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4 transition-all">
         <div class="bg-white border border-stone-200 rounded-2xl max-w-md w-full p-6 shadow-2xl">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-lg font-bold text-stone-900">Nuevo Proveedor</h3>
-                <button onclick="cerrarModalProveedor()" class="p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="cerrarModalProveedor()" type="button" aria-label="Cerrar ventana" class="p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form id="form-proveedor" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">Nombre de la Empresa</label>
+                    <label class="block text-xs font-bold text-stone-700 mb-1" for="prov-nombre">Nombre de la Empresa</label>
                     <input type="text" id="prov-nombre" required class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">Contacto Principal</label>
+                    <label class="block text-xs font-bold text-stone-700 mb-1" for="prov-contacto">Contacto Principal</label>
                     <input type="text" id="prov-contacto" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-bold text-stone-700 mb-1">Teléfono</label>
+                        <label class="block text-xs font-bold text-stone-700 mb-1" for="prov-tel">Teléfono</label>
                         <input type="tel" id="prov-tel" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-stone-700 mb-1">Email</label>
+                        <label class="block text-xs font-bold text-stone-700 mb-1" for="prov-email">Email</label>
                         <input type="email" id="prov-email" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                     </div>
                 </div>
@@ -307,29 +317,29 @@
     </div>
 
     <!-- Modal Cliente -->
-    <div id="modal-cliente" class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4 transition-all">
+    <div id="modal-cliente" role="dialog" aria-modal="true" aria-label="cliente" class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4 transition-all">
         <div class="bg-white border border-stone-200 rounded-2xl max-w-md w-full p-6 shadow-2xl">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-lg font-bold text-stone-900">Nuevo Cliente</h3>
-                <button onclick="cerrarModalCliente()" class="p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="cerrarModalCliente()" type="button" aria-label="Cerrar ventana" class="p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form id="form-cliente" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">Nombre Completo / Razón Social</label>
+                    <label class="block text-xs font-bold text-stone-700 mb-1" for="cli-nombre">Nombre Completo / Razón Social</label>
                     <input type="text" id="cli-nombre" required class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-bold text-stone-700 mb-1">Teléfono</label>
+                        <label class="block text-xs font-bold text-stone-700 mb-1" for="cli-tel">Teléfono</label>
                         <input type="tel" id="cli-tel" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-stone-700 mb-1">Email</label>
+                        <label class="block text-xs font-bold text-stone-700 mb-1" for="cli-email">Email</label>
                         <input type="email" id="cli-email" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">Dirección (Opcional)</label>
+                    <label class="block text-xs font-bold text-stone-700 mb-1" for="cli-direccion">Dirección (Opcional)</label>
                     <input type="text" id="cli-direccion" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                 </div>
                 <div class="flex justify-end space-x-3 pt-4 border-t border-stone-200/80">
@@ -341,33 +351,35 @@
     </div>
 
     <!-- Modal Venta -->
-    <div id="modal-venta" class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4 transition-all">
+    <div id="modal-venta" role="dialog" aria-modal="true" aria-label="venta" class="fixed inset-0 bg-stone-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4 transition-all">
         <div class="bg-white border border-stone-200 rounded-2xl max-w-md w-full p-6 shadow-2xl">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-lg font-bold text-stone-900">Registrar Nueva Venta</h3>
-                <button onclick="cerrarModalVenta()" class="p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button onclick="cerrarModalVenta()" type="button" aria-label="Cerrar ventana" class="p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form id="form-venta" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">Seleccionar Cliente</label>
+                    <label class="block text-xs font-bold text-stone-700 mb-1" for="venta-cliente">Seleccionar Cliente</label>
                     <select id="venta-cliente" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                         <option value="">Cliente Mostrador (Público General)</option>
                     </select>
                 </div>
                 <div class="grid grid-cols-3 gap-4">
                     <div class="col-span-2">
-                        <label class="block text-xs font-bold text-stone-700 mb-1">Producto</label>
-                        <select id="venta-producto" required class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                        <label class="block text-xs font-bold text-stone-700 mb-1" for="venta-producto">Producto</label>
+                        <select id="venta-producto" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                             <option value="">Seleccione un producto...</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-stone-700 mb-1">Cantidad</label>
-                        <input type="number" id="venta-cantidad" min="1" required class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                        <label class="block text-xs font-bold text-stone-700 mb-1" for="venta-cantidad">Cantidad</label>
+                        <input type="number" id="venta-cantidad" min="1" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                     </div>
                 </div>
+                <div class="flex flex-wrap gap-2 items-center"><button type="button" id="venta-agregar" class="px-3 py-2 bg-indigo-600 text-white rounded-lg">Agregar al carrito</button><span id="venta-aviso" role="status" class="text-sm"></span></div>
+                <div id="venta-carrito" class="space-y-2" aria-label="Productos en el carrito"></div>
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">Método de Pago</label>
+                    <label class="block text-xs font-bold text-stone-700 mb-1" for="venta-metodo">Método de Pago</label>
                     <select id="venta-metodo" required class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                         <option value="efectivo">Efectivo</option>
                         <option value="tarjeta">Tarjeta de Crédito/Débito</option>
@@ -375,7 +387,7 @@
                     </select>
                 </div>
                 <div class="flex justify-between items-center pt-4 mt-4 border-t border-stone-200">
-                    <span class="text-xs text-stone-600 font-semibold">Total a cobrar: <strong class="text-stone-900 text-xl ml-2 font-bold">$0.00</strong></span>
+                    <span class="text-xs text-stone-600 font-semibold">Total a cobrar: <strong id="venta-total" aria-live="polite" class="text-stone-900 text-xl ml-2 font-bold">$0.00</strong></span>
                     <div class="flex space-x-3">
                         <button type="button" onclick="cerrarModalVenta()" class="px-4 py-2 bg-stone-200/80 hover:bg-stone-300 text-stone-800 rounded-xl text-sm font-semibold transition-colors">Cancelar</button>
                         <button type="submit" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white rounded-xl text-sm font-semibold shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-600/40">Procesar Venta</button>
@@ -388,12 +400,12 @@
     <!-- Scripts de Supabase -->
     <script src="js/supabase.js"></script>
     <script src="js/login.js"></script> 
-    <script src="js/productos.js"></script>
-    
     <script>
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons();
 
         function mostrarSeccion(idSeccion, elementoClikeado) {
+            if(idSeccion==='usuarios' && document.getElementById('nav-users').hidden)return;
+            if(idSeccion==='usuarios')window.prostockUsersRefresh?.();
             document.querySelectorAll('.seccion-contenido').forEach(el => el.classList.remove('seccion-activa'));
             document.getElementById('seccion-' + idSeccion).classList.add('seccion-activa');
             document.getElementById('titulo-seccion').innerText = idSeccion.charAt(0).toUpperCase() + idSeccion.slice(1);
@@ -416,32 +428,8 @@
         function abrirModalVenta() { document.getElementById('modal-venta').classList.replace('hidden', 'flex'); }
         function cerrarModalVenta() { document.getElementById('modal-venta').classList.replace('flex', 'hidden'); }
 
-        document.addEventListener('DOMContentLoaded', function() {
-            new Chart(document.getElementById('chart-ventas'), { 
-                type: 'line', 
-                data: { 
-                    labels: ['L', 'M', 'M', 'J', 'V', 'S', 'D'], 
-                    datasets: [{ 
-                        data: [10, 25, 15, 30, 45, 20, 50], 
-                        borderColor: '#4f46e5', 
-                        backgroundColor: 'rgba(79, 70, 229, 0.08)',
-                        fill: true,
-                        tension: 0.4 
-                    }] 
-                }, 
-                options: { plugins: { legend: { display: false } } }
-            });
-            new Chart(document.getElementById('chart-categorias'), { 
-                type: 'doughnut', 
-                data: { 
-                    labels: ['A', 'B', 'C'], 
-                    datasets: [{ 
-                        data: [40, 30, 30], 
-                        backgroundColor: ['#4f46e5', '#047857', '#b45309'] 
-                    }] 
-                }
-            });
-        });
     </script>
+    <script src="js/operaciones.js"></script>
+    <script src="js/usuarios.js"></script>
 </body>
 </html>
