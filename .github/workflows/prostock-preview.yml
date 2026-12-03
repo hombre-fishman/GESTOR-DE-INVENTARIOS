@@ -1,0 +1,102 @@
+name: PROSTOCK - Optimización experimental
+on:
+  push:
+    branches: [optimizacion-avanzada-prostock]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: prostock-preview
+  cancel-in-progress: true
+jobs:
+  compilar:
+    if: github.ref == 'refs/heads/optimizacion-avanzada-prostock'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - name: Instalar dependencias de compilación
+        run: npm --prefix preview install --no-audit --no-fund
+      - name: Compilar versión experimental
+        run: npm --prefix preview run build
+      - name: Guardar compilación independiente
+        uses: actions/upload-artifact@v4
+        with:
+          name: prostock-experimental
+          path: preview/dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - name: Guardar lockfile resuelto
+        uses: actions/upload-artifact@v4
+        with:
+          name: prostock-preview-lockfile
+          path: preview/package-lock.json
+          if-no-files-found: error
+  navegadores:
+    needs: compilar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: prostock-experimental
+          path: preview/dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: prostock-preview-lockfile
+          path: preview
+      - run: npm --prefix preview ci --no-audit --no-fund
+      - name: Instalar navegador
+        run: preview/node_modules/.bin/playwright install --with-deps ${{ matrix.browser }}
+      - name: Ejecutar pruebas del sitio compilado
+        env:
+          PROSTOCK_BROWSER: ${{ matrix.browser }}
+          PROSTOCK_OPTIMIZED: '1'
+        run: |
+          npm --prefix preview run serve > /tmp/prostock-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/ >/dev/null && break; sleep 1; done
+          NODE_PATH="$PWD/preview/node_modules" node tests/browser-smoke.cjs
+  rendimiento:
+    needs: compilar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: prostock-experimental
+          path: preview/dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: prostock-preview-lockfile
+          path: preview
+      - run: npm --prefix preview ci --no-audit --no-fund
+      - name: Lighthouse CI móvil
+        working-directory: preview
+        run: node_modules/.bin/lhci autorun --config=./lighthouserc.cjs
+      - name: Guardar resultados Lighthouse
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-prostock-experimental
+          path: |
+            preview/lighthouse-results/
+            preview/.lighthouseci/
+          include-hidden-files: true
+          if-no-files-found: warn
