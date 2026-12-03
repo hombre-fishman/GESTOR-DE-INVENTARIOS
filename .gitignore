@@ -4,3 +4,8 @@ node_modules/
 .scannerwork/
 .env.*
 !.env.example
+
+preview/.stage/
+preview/dist/
+preview/.lighthouseci/
+preview/lighthouse-results/
