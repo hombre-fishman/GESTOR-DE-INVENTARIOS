@@ -31,6 +31,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         Ingresar al Sistema
                     </button>
                 </form>
+                <button type="button" id="btn-recover" class="mt-4 w-full text-sm text-indigo-700 underline">Olvidé mi contraseña</button>
+                <p id="recover-status" role="status" class="text-sm mt-2"></p>
             </div>
         </div>
     `;
@@ -48,13 +50,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnLogout = document.getElementById('btn-logout') || document.querySelector('button[title="Cerrar sesión"]');
 
     if (window.supabaseClient) {
+        document.getElementById('btn-recover').addEventListener('click', async () => {
+            const input=document.getElementById('login-email'), status=document.getElementById('recover-status'), button=document.getElementById('btn-recover');
+            if(!input.reportValidity())return;
+            button.disabled=true;
+            try {
+                const {error}=await window.supabaseClient.auth.resetPasswordForEmail(input.value.trim(),{redirectTo:new URL('recuperar.html',location.href).href});
+                status.textContent=error?'No se pudo iniciar la recuperación. Intenta nuevamente más tarde.':'Si el correo está registrado, recibirás instrucciones de recuperación.';
+            }catch{status.textContent='Error de conexión. Intenta nuevamente.';}finally{button.disabled=false;}
+        });
         window.supabaseClient.auth.onAuthStateChange((event, session) => {
             if (session) {
                 pantallaLogin.classList.add('hidden');
                 if (dashboardApp) dashboardApp.classList.remove('hidden');
                 
                 if (emailLabel) emailLabel.innerText = session.user.email;
-                if (avatar) avatar.innerText = session.user.email.charAt(0).toUpperCase();
+                if (avatar) avatar.innerText = (session.user.email||'U').charAt(0).toUpperCase();
 
                 // Ejecutar consultas fuera del callback de autenticación.
                 if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
