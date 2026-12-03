@@ -34,7 +34,7 @@ $('invite-form').addEventListener('submit',async event=>{
  catch(e){if(current===epoch)status(e.message);}finally{button.disabled=false;}
 });
 const toggle=$('dark-toggle');
-function theme(on){document.body.classList.toggle('prostock-dark',on);toggle.setAttribute('aria-pressed',String(on));toggle.textContent=on?'Modo claro':'Modo oscuro';}
+function theme(on){document.body.classList.toggle('prostock-dark',on);toggle.setAttribute('aria-pressed',String(on));toggle.textContent=on?'Modo claro':'Modo oscuro';document.dispatchEvent(new Event('prostock-theme-change'));}
 try{theme(localStorage.getItem('prostock-dark')==='true');}catch{theme(false);}
 toggle.addEventListener('click',()=>{const on=!document.body.classList.contains('prostock-dark');theme(on);try{localStorage.setItem('prostock-dark',String(on));}catch{}});
 window.prostockUsersSetRole(null);
