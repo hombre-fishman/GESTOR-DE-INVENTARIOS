@@ -22,8 +22,8 @@ const staff=()=>['ADMIN','EMPLEADO'].includes(state.role);
 const guard=(onlyAdmin=false)=>{if(!staff()||(onlyAdmin&&!admin()))throw Error('No tienes permiso para esta operación');};
 const section=n=>document.querySelector('#seccion-'+n+' > div');
 const select=(id,rows,placeholder,label)=>{const el=$(id);el.replaceChildren(new Option(placeholder,''));for(const r of rows)el.add(new Option(label(r),String(r.id)));};
-async function all(table,columns='*'){
- const rows=[];for(let offset=0;;offset+=500){const batch=unwrap(await db().from(table).select(columns).order('id').range(offset,offset+499));rows.push(...batch);if(batch.length<500)return rows;}
+async function all(table,columns='*',since=null){
+ const rows=[];for(let offset=0;;offset+=500){let query=db().from(table).select(columns).order('id');if(since)query=query.gte('created_at',since);const batch=unwrap(await query.range(offset,offset+499));rows.push(...batch);if(batch.length<500)return rows;}
 }
 const listPages=new Map();
 const pageSize=20;
@@ -321,7 +321,7 @@ function render(only=null){
  if(!only&&$('seccion-reportes').classList.contains('seccion-activa'))renderReports();
  if(!only)renderDashboard();
 }
-window.prostockRenderSection=name=>{if(staff()&&state.loaded&&['productos','clientes','proveedores','ventas'].includes(name)){listPages.set(name,1);render(name);}};
+window.prostockRenderSection=name=>{if(staff()&&state.loaded&&['productos','clientes','proveedores','ventas'].includes(name)){listPages.set(name,1);render(name);if(name==='ventas'&&state.dashboardSales!==null&&state.dashboardSales!==undefined){refresh().catch(()=>notify(Error('No se pudo actualizar el historial de ventas. Usa Actualizar.')));}}};
 const dateFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'});
 const dateKey=d=>{const parts=Object.fromEntries(dateFormatter.formatToParts(d).map(p=>[p.type,p.value]));return parts.year+'-'+parts.month+'-'+parts.day;};
 function renderDashboard(){
@@ -329,7 +329,7 @@ function renderDashboard(){
  const active=state.products.filter(p=>p.activo);
  const low=stockAlerts(active);
  renderStockAlarm(active);
- const completed=state.sales.filter(x=>x.estado==='COMPLETADA');
+ const completed=(state.dashboardSales??state.sales).filter(x=>x.estado==='COMPLETADA');
  const today=dateKey(new Date());const month=today.slice(0,7);
  const monthly=completed.filter(x=>dateKey(new Date(x.created_at)).slice(0,7)===month);
  const amounts={
@@ -337,7 +337,7 @@ function renderDashboard(){
   'dash-sales':money(monthly.reduce((a,x)=>a+Number(x.total),0)),
   'dash-clients':state.clients.filter(x=>x.activo).length,
   'dash-suppliers':state.suppliers.filter(x=>x.activo).length,
-  'dash-movements':state.movements.filter(x=>dateKey(new Date(x.created_at))===today).length
+  'dash-movements':(state.dashboardMovements??state.movements).filter(x=>dateKey(new Date(x.created_at))===today).length
  };
  for(const [id,value] of Object.entries(amounts))$(id).textContent=String(value);
  $('dash-sales-label').textContent=admin()?'Ventas del mes':'Mis ventas del mes';
@@ -361,7 +361,7 @@ function renderDashboard(){
  if(!state.activity.length)activity.append(node('p','No hay cambios registrados todavía. Las nuevas operaciones aparecerán aquí.','text-sm text-stone-600 py-3'));
  renderDashboardCharts(active,completed);
 }
-function renderDashboardCharts(active=state.products.filter(x=>x.activo),completed=state.sales.filter(x=>x.estado==='COMPLETADA')){
+function renderDashboardCharts(active=state.products.filter(x=>x.activo),completed=(state.dashboardSales??state.sales).filter(x=>x.estado==='COMPLETADA')){
  const length=Number($('dashboard-period').value)===30?30:7;
  const days=Array.from({length},(_,i)=>{const d=new Date();d.setUTCDate(d.getUTCDate()-length+1+i);return dateKey(d);});
  const totals=new Map(days.map(d=>[d,0]));
@@ -413,11 +413,14 @@ async function refresh(dashboardOnly=false){
  $('dashboard-sync').textContent='Actualizando datos de Supabase…';
  try{
  if(!await checkCurrentRole(epoch)||seq!==state.refreshSeq)return;
+ // Ventana conservadora en UTC: cubre el mes local y los últimos 30 días.
+ const salesSince=dashboardOnly?new Date(Date.now()-32*86400000).toISOString():null;
+ const movementsSince=dashboardOnly?new Date(Date.now()-2*86400000).toISOString():null;
  const result=await Promise.all([
  all('productos','id,codigo,nombre,categoria_id,stock,stock_minimo,precio_venta,activo'),
  all('categorias','id,nombre,activo'),all('proveedores','id,nombre,contacto,telefono,email,activo'),
- all('clientes','id,nombre,telefono,correo,direccion,activo'),all('ventas','id,cliente_id,total,metodo_pago,estado,created_at'),
- all('movimientos_inventario','id,producto_id,tipo,cantidad,motivo,created_at'),
+ all('clientes','id,nombre,telefono,correo,direccion,activo'),all('ventas','id,cliente_id,total,metodo_pago,estado,created_at',salesSince),
+ all('movimientos_inventario','id,producto_id,tipo,cantidad,motivo,created_at',movementsSince),
  db().from('actividad_inventario').select('id,created_at,entidad,registro_id,accion,resumen,usuario_id').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(20).then(unwrap)
  ]);
  let details=null,detailsError=false;
@@ -427,13 +430,18 @@ async function refresh(dashboardOnly=false){
  if(epoch!==state.epoch||seq!==state.refreshSeq)return;
  if(dashboardOnly&&!$('seccion-inicio').classList.contains('seccion-activa'))return;
  reportDetails=details;reportDetailsError=detailsError;
- [state.products,state.categories,state.suppliers,state.clients,state.sales,state.movements,state.activity]=result;if(dashboardOnly)renderDashboard();else render();state.loaded=true;
+ [state.products,state.categories,state.suppliers,state.clients]=result;
+ state.activity=result[6];
+ if(dashboardOnly){state.dashboardSales=result[4];state.dashboardMovements=result[5];renderDashboard();}
+ else{state.dashboardSales=null;state.dashboardMovements=null;state.sales=result[4];state.movements=result[5];render();}
+ state.loaded=true;
  $('dashboard-sync').textContent='Última actualización: '+new Date().toLocaleTimeString('es-MX',{timeZone:'America/Mexico_City'})+' · Actualización automática cada 20 s en Inicio';
  }catch(e){if(epoch===state.epoch&&seq===state.refreshSeq)$('dashboard-sync').textContent='No se pudo actualizar. '+(state.loaded?'Se muestran los últimos datos disponibles.':'Intenta nuevamente.');throw e;}
 }
 let homeRequest=null;
-function refreshHome(){if(!staff()||document.hidden||!$('seccion-inicio').classList.contains('seccion-activa')||document.querySelector('[role="dialog"]:not(.hidden),dialog[open]')||homeRequest)return;
- const task=refresh(true);homeRequest=task;task.catch(()=>{}).finally(()=>{if(homeRequest===task)homeRequest=null;});}
+function refreshHome(){if(!staff()||document.hidden||!$('seccion-inicio').classList.contains('seccion-activa')||document.querySelector('[role="dialog"]:not(.hidden),dialog[open]') )return;
+ if(homeRequest)return homeRequest;
+ const task=refresh(true);homeRequest=task;task.catch(()=>{}).finally(()=>{if(homeRequest===task)homeRequest=null;});return task;}
 window.prostockHomeRefresh=refreshHome;
 // Fuera de Inicio se consultan solo los campos necesarios para la alarma.
 async function pollStockAlarm(){
@@ -450,7 +458,7 @@ async function pollStockAlarm(){
  finally{state.alarmPoll=false;}
 }
 
-function clear(){listPages.clear();homeRequest=null;state.chartSignature=null;setMobileMenu(false,false);Object.assign(reportFilters,{mode:'ventas',from:'',to:'',kind:''});reportDetails=null;reportDetailsError=false;document.getElementById('prostock-sale-details')?.remove();state.epoch++;renderStockAlarm([]);state.loaded=false;state.activity=[];state.role=null;state.uid=null;window.prostockUsersSetRole?.(null);state.editing={};state.saleRequest=null;state.cart.clear();$('venta-carrito').replaceChildren();for(const k of ['products','categories','suppliers','clients','sales','movements'])state[k]=[];for(const c of state.charts)c.destroy();state.charts=[];for(const k of ['productos','proveedores','clientes','ventas','reportes'])section(k)?.replaceChildren();for(const k of ['producto','proveedor','cliente','venta'])close(k);for(const id of ['dash-products','dash-alerts','dash-sales','dash-clients','dash-suppliers','dash-movements'])$(id).textContent='—';for(const id of ['dash-low-list','dash-activity-list','dash-category-list'])$(id).replaceChildren();$('dash-sales-summary').textContent='';$('dash-activity-scope').textContent='';$('dashboard-sync').textContent='Esperando conexión con Supabase…';$('user-role').textContent='';document.querySelectorAll('[onclick="abrirModalProducto()"]').forEach(b=>b.disabled=true);}
+function clear(){listPages.clear();homeRequest=null;state.chartSignature=null;state.dashboardSales=null;state.dashboardMovements=null;setMobileMenu(false,false);Object.assign(reportFilters,{mode:'ventas',from:'',to:'',kind:''});reportDetails=null;reportDetailsError=false;document.getElementById('prostock-sale-details')?.remove();state.epoch++;renderStockAlarm([]);state.loaded=false;state.activity=[];state.role=null;state.uid=null;window.prostockUsersSetRole?.(null);state.editing={};state.saleRequest=null;state.cart.clear();$('venta-carrito').replaceChildren();for(const k of ['products','categories','suppliers','clients','sales','movements'])state[k]=[];for(const c of state.charts)c.destroy();state.charts=[];for(const k of ['productos','proveedores','clientes','ventas','reportes'])section(k)?.replaceChildren();for(const k of ['producto','proveedor','cliente','venta'])close(k);for(const id of ['dash-products','dash-alerts','dash-sales','dash-clients','dash-suppliers','dash-movements'])$(id).textContent='—';for(const id of ['dash-low-list','dash-activity-list','dash-category-list'])$(id).replaceChildren();$('dash-sales-summary').textContent='';$('dash-activity-scope').textContent='';$('dashboard-sync').textContent='Esperando conexión con Supabase…';$('user-role').textContent='';document.querySelectorAll('[onclick="abrirModalProducto()"]').forEach(b=>b.disabled=true);}
 window.prostockReset=clear;
 window.prostockInit=async user=>{
  if(state.uid===user.id&&staff())return;
