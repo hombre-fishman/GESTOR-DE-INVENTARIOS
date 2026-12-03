@@ -261,10 +261,30 @@ function renderDashboardCharts(active=state.products.filter(x=>x.activo),complet
  state.charts.push(new Chart($('chart-categorias'),{type:'doughnut',data:{labels:[...groups.keys()],datasets:[{data:[...groups.values()],backgroundColor:colors,borderColor:surface,borderWidth:2}]},options:{color:ink,plugins:{legend},animation:false}}));
 }
 
+// Una cuenta suspendida no debe conservar datos de negocio visibles en una sesión abierta.
+async function denyAccess(message){
+ clear();
+ document.getElementById('dashboard-app').classList.add('hidden');
+ const login=document.getElementById('pantalla-login'),error=document.getElementById('login-error');
+ login?.classList.remove('hidden');
+ if(error){error.textContent=message;error.classList.remove('hidden');}
+ try{await db().auth.signOut({scope:'local'});}catch{/* El servidor ya restringe las operaciones por rol. */}
+}
+async function checkCurrentRole(epoch){
+ const profile=unwrap(await db().from('perfiles').select('rol').eq('id',state.uid).maybeSingle());
+ if(epoch!==state.epoch)return false;
+ if(!profile||!['ADMIN','EMPLEADO'].includes(profile.rol)){
+  await denyAccess(profile?.rol==='SUSPENDIDO'?'Tu acceso está suspendido. Contacta al administrador de PROSTOCK.':'Perfil no autorizado.');
+  return false;
+ }
+ if(profile.rol!==state.role){await denyAccess('Tus permisos cambiaron. Inicia sesión nuevamente.');return false;}
+ return true;
+}
 async function refresh(){
  const epoch=state.epoch,seq=++state.refreshSeq;
  $('dashboard-sync').textContent='Actualizando datos de Supabase…';
  try{
+ if(!await checkCurrentRole(epoch)||seq!==state.refreshSeq)return;
  const result=await Promise.all([
  all('productos','id,codigo,nombre,categoria_id,stock,stock_minimo,precio_venta,activo'),
  all('categorias','id,nombre,activo'),all('proveedores','id,nombre,contacto,telefono,email,activo'),
@@ -281,10 +301,11 @@ window.prostockHomeRefresh=refreshHome;
 // Fuera de Inicio se consultan solo los campos necesarios para la alarma.
 async function pollStockAlarm(){
  if(!staff()||document.hidden||state.alarmPoll)return;
- if($('seccion-inicio').classList.contains('seccion-activa')){refreshHome();return;}
  const epoch=state.epoch,seq=state.refreshSeq;
  state.alarmPoll=true;
  try{
+  if(!await checkCurrentRole(epoch))return;
+  if($('seccion-inicio').classList.contains('seccion-activa')){refreshHome();return;}
   const products=await all('productos','id,nombre,stock,stock_minimo,activo');
   if(epoch===state.epoch&&seq===state.refreshSeq&&staff())renderStockAlarm(products);
  }catch{/* Mantener la última alarma confirmada si falla la conexión. */}
@@ -296,7 +317,7 @@ window.prostockReset=clear;
 window.prostockInit=async user=>{
  if(state.uid===user.id&&staff())return;
  clear();state.uid=user.id;const epoch=state.epoch;
- try{const profile=unwrap(await db().from('perfiles').select('rol').eq('id',user.id).single());if(epoch!==state.epoch)return;if(!['ADMIN','EMPLEADO'].includes(profile.rol))throw Error('Perfil no autorizado');state.role=profile.rol;$('user-role').textContent=state.role;window.prostockUsersSetRole?.(state.role);document.querySelectorAll('[onclick="abrirModalProducto()"]').forEach(b=>b.disabled=!admin());await refresh();}
+ try{const profile=unwrap(await db().from('perfiles').select('rol').eq('id',user.id).maybeSingle());if(epoch!==state.epoch)return;if(!profile||!['ADMIN','EMPLEADO'].includes(profile.rol)){await denyAccess(profile?.rol==='SUSPENDIDO'?'Tu acceso está suspendido. Contacta al administrador de PROSTOCK.':'Perfil no autorizado.');return;}state.role=profile.rol;$('user-role').textContent=state.role;window.prostockUsersSetRole?.(state.role);document.querySelectorAll('[onclick="abrirModalProducto()"]').forEach(b=>b.disabled=!admin());await refresh();}
  catch(e){if(epoch===state.epoch){clear();notify(e);}}
 };
 function bind(kind,handler){$('form-'+kind).addEventListener('submit',async event=>{event.preventDefault();const button=event.currentTarget.querySelector('[type="submit"]');if(button?.disabled)return;if(button)button.disabled=true;try{await handler();close(kind);try{await refresh();}catch(e){alert('Guardado correctamente, pero no se pudo actualizar el listado. Recarga la página.');}}catch(e){notify(e);}finally{if(button)button.disabled=false;}});}
