@@ -17,15 +17,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 <form id="form-login" class="space-y-5">
                     <div>
-                        <label class="block text-xs font-bold text-stone-700 mb-1.5">Correo Electrónico</label>
-                        <input type="email" id="login-email" required placeholder="admin@empresa.com" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-3 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                        <label for="login-email" class="block text-xs font-bold text-stone-700 mb-1.5">Correo Electrónico</label>
+                        <input type="email" id="login-email" autocomplete="username" required placeholder="admin@empresa.com" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-3 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-stone-700 mb-1.5">Contraseña</label>
-                        <input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-3 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                        <label for="login-password" class="block text-xs font-bold text-stone-700 mb-1.5">Contraseña</label>
+                        <input type="password" id="login-password" autocomplete="current-password" required placeholder="••••••••" class="w-full bg-[#FAF8F5] border border-stone-300/80 rounded-xl p-3 text-sm text-stone-900 focus:bg-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all">
                     </div>
                     
-                    <p id="login-error" class="text-xs text-rose-800 bg-rose-50 border border-rose-200/80 p-3 rounded-xl font-medium text-center hidden">Credenciales incorrectas.</p>
+                    <p id="login-error" role="alert" class="text-xs text-rose-800 bg-rose-50 border border-rose-200/80 p-3 rounded-xl font-medium text-center hidden">Credenciales incorrectas.</p>
                     
                     <button type="submit" id="btn-submit-login" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white rounded-xl text-sm font-semibold transition-all shadow-md shadow-indigo-600/20 flex justify-center items-center gap-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
                         Ingresar al Sistema
