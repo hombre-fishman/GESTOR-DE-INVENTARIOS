@@ -58,13 +58,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // Ejecutar consultas fuera del callback de autenticación.
                 if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
-                    setTimeout(() => {
-                        cargarProductos();
-                        cargarClientes();
-                        cargarProveedores();
-                    }, 0);
+                    setTimeout(() => window.prostockInit(session.user), 0);
                 }
             } else {
+                window.prostockReset();
                 pantallaLogin.classList.remove('hidden');
                 if (dashboardApp) dashboardApp.classList.add('hidden');
             }
