@@ -16,3 +16,6 @@ En Authentication > Providers / configuración de registro, desactivar altas pú
 - Recuperar contraseña con cuenta de prueba y revisar la redirección.
 - Confirmar que usuarios sin perfil no acceden al inventario.
 - Probar modo oscuro, teclado, contraste y flujos de ventas desde navegador.
+
+## Caché y actualizaciones de recursos
+Las páginas index.html y recuperar.html referencian cada CSS y JS local con un parámetro `?v=` basado en el contenido del archivo. El enlace principal de PROSTOCK no cambia. Cuando se editen archivos de css/ o js/, ejecutar `npm run version:assets` desde la raíz antes de confirmar cambios; incluir los HTML actualizados. `npm test` verifica que las versiones correspondan con los archivos actuales y falla si están desactualizadas. No se necesita instalar dependencias para estas comprobaciones. GitHub Pages debe completar el nuevo despliegue; una pestaña que siga abierta con el HTML anterior debe recargarse una vez. No se modifica Supabase ni se almacenan credenciales en los parámetros de versión.
