@@ -14,7 +14,7 @@
     <!-- Supabase SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
     <!-- Estilo personalizado local -->
-    <link rel="stylesheet" href="css/style.css?v=cfc90dd31b39">
+    <link rel="stylesheet" href="css/style.css?v=4bd33e2b734a">
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
@@ -107,6 +107,15 @@
                     </button>
                 </div>
             </header>
+
+            <section id="stock-alarm" hidden aria-label="Alarma de existencias" class="stock-alarm mt-4">
+                <div class="stock-alarm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.8 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg></div>
+                <div class="stock-alarm-copy">
+                    <div id="stock-alarm-message" role="status" aria-live="polite" aria-atomic="true"></div>
+                    <div id="stock-alarm-preview" class="stock-alarm-preview"></div>
+                </div>
+                <button id="stock-alarm-open" type="button">Ver productos afectados</button>
+            </section>
 
             <!-- ================= MÓDULO: INICIO ================= -->
             <div id="seccion-inicio" class="seccion-contenido seccion-activa mt-6 space-y-6">
@@ -415,7 +424,7 @@
         function cerrarModalVenta() { document.getElementById('modal-venta').classList.replace('flex', 'hidden'); }
 
     </script>
-    <script src="js/operaciones.js?v=c8855fdd18f5"></script>
+    <script src="js/operaciones.js?v=2d4b35900fdc"></script>
     <script src="js/usuarios.js?v=3aee462e0581"></script>
 </body>
 </html>
