@@ -5,7 +5,7 @@ async function cargarProveedores() {
 
     if (!contenedorProveedores) return;
 
-    const client = window.supabaseClient || window.supabase;
+    const client = window.supabaseClient;
     if (!client) {
         console.error("Supabase no está inicializado.");
         return;
@@ -63,16 +63,16 @@ async function cargarProveedores() {
 
                 htmlTabla += `
                     <tr class="hover:bg-stone-200/40 transition-colors">
-                        <td class="px-4 py-3.5 font-bold text-stone-900">${empresa}</td>
-                        <td class="px-4 py-3.5 text-stone-700">${contacto}</td>
-                        <td class="px-4 py-3.5 text-stone-600 font-mono text-xs">${telefono}</td>
-                        <td class="px-4 py-3.5 text-stone-600">${email}</td>
-                        <td class="px-4 py-3.5 text-stone-600 max-w-xs truncate">${direccion}</td>
+                        <td class="px-4 py-3.5 font-bold text-stone-900">${escaparHTML(empresa)}</td>
+                        <td class="px-4 py-3.5 text-stone-700">${escaparHTML(contacto)}</td>
+                        <td class="px-4 py-3.5 text-stone-600 font-mono text-xs">${escaparHTML(telefono)}</td>
+                        <td class="px-4 py-3.5 text-stone-600">${escaparHTML(email)}</td>
+                        <td class="px-4 py-3.5 text-stone-600 max-w-xs truncate">${escaparHTML(direccion)}</td>
                         <td class="px-4 py-3.5 text-right">
-                            <button onclick="editarProveedor('${id}')" class="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-200/80 active:bg-stone-300/80 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-stone-400/40" title="Editar">
+                            <button type="button" disabled class="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-200/80 active:bg-stone-300/80 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-stone-400/40 opacity-50 cursor-not-allowed" title="Editar (pendiente de implementación)">
                                 <i data-lucide="edit" class="w-4 h-4"></i>
                             </button>
-                            <button onclick="eliminarProveedor('${id}')" class="p-1.5 text-stone-600 hover:text-rose-800 hover:bg-rose-100/80 active:bg-rose-200/80 rounded-lg transition-colors ml-1 focus:outline-none focus:ring-2 focus:ring-rose-400/40" title="Eliminar">
+                            <button type="button" disabled class="p-1.5 text-stone-600 hover:text-rose-800 hover:bg-rose-100/80 active:bg-rose-200/80 rounded-lg transition-colors ml-1 focus:outline-none focus:ring-2 focus:ring-rose-400/40 opacity-50 cursor-not-allowed" title="Eliminar (pendiente de implementación)">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                             </button>
                         </td>
@@ -102,7 +102,4 @@ async function cargarProveedores() {
     }
 }
 
-// Carga automática al iniciar la página
-document.addEventListener('DOMContentLoaded', () => {
-    cargarProveedores();
-});
+// La carga se realiza después de iniciar sesión desde login.js.
