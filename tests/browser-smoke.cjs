@@ -36,7 +36,7 @@ const assert = require('node:assert/strict');
           if(!rows)throw new Error('Consulta no prevista: '+table);
           const result={data:rows,error:null};
           const q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,range:()=>Promise.resolve(result),
-            single:()=>Promise.resolve({data:rows[0],error:null}),then:(resolve,reject)=>Promise.resolve(result).then(resolve,reject)};
+            single:()=>Promise.resolve({data:rows[0],error:null}),maybeSingle:()=>Promise.resolve({data:rows[0]||null,error:null}),then:(resolve,reject)=>Promise.resolve(result).then(resolve,reject)};
           return q;
         }};
         document.getElementById('pantalla-login').classList.add('hidden');
@@ -133,6 +133,17 @@ const assert = require('node:assert/strict');
       assert.equal(await page.locator('header button[onclick="abrirModalVenta()"]').isVisible(),true);
       assert.equal(await page.locator('#users-list article').count(),0);
       console.log('Aprobado: directorio y visibilidad según rol');
+      await page.evaluate(()=>{
+        window.supabaseClient.auth={signOut:async()=>({error:null})};
+        window.__prostockTestData.perfiles=[{rol:'SUSPENDIDO'}];
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await page.waitForFunction(()=>document.getElementById('dashboard-app').classList.contains('hidden'));
+      assert.match(await page.locator('#login-error').innerText(),/acceso está suspendido/);
+      assert.equal(await page.locator('#dash-products').textContent(),'—');
+      assert.equal(await page.locator('#users-list article').count(),0);
+      console.log('Aprobado: suspensión de sesión abierta y limpieza del panel');
+
       await page.goto('http://127.0.0.1:8000/recuperar.html', {waitUntil:'domcontentloaded',timeout:90000});
       await page.waitForFunction(() => document.getElementById('status').textContent.includes('Enlace inválido'));
       assert.equal(await page.locator('#password-form').isVisible(), false, 'No aceptar un enlace sin token');
