@@ -22,6 +22,54 @@ const assert = require('node:assert/strict');
       assert.equal(await page.evaluate(() => typeof window.prostockUsersSetRole), 'function');
       await page.locator('#login-email').focus();
       assert.equal(await page.evaluate(() => document.activeElement.id), 'login-email');
+      // Comprobar el panel con una sesión simulada, sin escribir ni autenticar en Supabase.
+      await page.evaluate(async () => {
+        const data = {
+          perfiles:[{rol:'ADMIN'}],
+          productos:[{id:1,nombre:'Producto simulado',codigo:'SIM-1',categoria_id:1,stock:10,stock_minimo:2,precio_venta:150,activo:true}],
+          categorias:[{id:1,nombre:'Categoría simulada',activo:true}],
+          proveedores:[],clientes:[],ventas:[],movimientos_inventario:[],actividad_inventario:[]
+        };
+        window.supabaseClient = {from(table){
+          const rows=data[table];
+          if(!rows)throw new Error('Consulta no prevista: '+table);
+          const result={data:rows,error:null};
+          const q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,range:()=>Promise.resolve(result),
+            single:()=>Promise.resolve({data:rows[0],error:null}),then:(resolve,reject)=>Promise.resolve(result).then(resolve,reject)};
+          return q;
+        }};
+        document.getElementById('pantalla-login').classList.add('hidden');
+        document.getElementById('dashboard-app').classList.remove('hidden');
+        await window.prostockInit({id:'test-theme'});
+        // Mantener el cliente simulado durante estas pruebas.
+      });
+      await page.waitForFunction(() => document.getElementById('dash-products').textContent === '1' && !!window.Chart?.getChart('chart-ventas'));
+      const themeInfo=()=>page.evaluate(()=>{
+        const rgb=x=>x.match(/[\d.]+/g).slice(0,3).map(Number);
+        const luminance=x=>rgb(x).map(n=>n/255).map(n=>n<=0.04045?n/12.92:((n+0.055)/1.055)**2.4).reduce((a,n,i)=>a+n*[.2126,.7152,.0722][i],0);
+        const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+        const pairs=[...document.querySelectorAll('.metric-icon')].map(e=>ratio(getComputedStyle(e.querySelector('svg')||e).color,getComputedStyle(e).backgroundColor));
+        const primary=[...document.querySelectorAll('header button.bg-indigo-600,header button.bg-emerald-700')].map(e=>ratio(getComputedStyle(e.querySelector('span')||e).color,getComputedStyle(e).backgroundColor));
+        const chart=window.Chart.getChart('chart-ventas');
+        return {icons:pairs,primary,chartInk:chart.options.scales.y.ticks.color,legend:window.Chart.getChart('chart-categorias').options.plugins.legend.labels.color,profile:getComputedStyle(document.querySelector('#prostock-sidebar > div:last-child')).backgroundColor};
+      });
+      await page.locator('#dark-toggle').click();
+      let colors=await themeInfo();
+      assert.equal(colors.icons.length,6);
+      assert.ok(colors.icons.every(x=>x>=4.5),'Iconos legibles en modo oscuro');
+      assert.ok(colors.primary.length===2&&colors.primary.every(x=>x>=4.5),'Botones principales legibles en modo oscuro');
+      assert.equal(colors.chartInk,'#e2e8f0');
+      assert.equal(colors.legend,'#e2e8f0');
+      assert.equal(colors.profile,'rgb(31, 41, 55)');
+      await page.locator('#dark-toggle').click();
+      await page.locator('#contrast-toggle').click();
+      colors=await themeInfo();
+      assert.ok(colors.icons.every(x=>x>=4.5),'Iconos legibles en alto contraste');
+      assert.ok(colors.primary.every(x=>x>=4.5),'Botones principales legibles en alto contraste');
+      assert.equal(colors.chartInk,'#111111');
+      assert.equal(colors.legend,'#111111');
+      await page.locator('#contrast-toggle').click();
+      console.log('Aprobado: temas, iconos, botones y gráficas con datos simulados');
       await page.goto('http://127.0.0.1:8000/recuperar.html', {waitUntil:'domcontentloaded',timeout:90000});
       await page.waitForFunction(() => document.getElementById('status').textContent.includes('Enlace inválido'));
       assert.equal(await page.locator('#password-form').isVisible(), false, 'No aceptar un enlace sin token');
