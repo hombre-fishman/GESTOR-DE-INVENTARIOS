@@ -215,8 +215,16 @@ function renderDashboardCharts(active=state.products.filter(x=>x.activo),complet
  if(!groups.size)list.append(node('p','No hay productos activos.'));
  for(const chart of state.charts)chart.destroy();state.charts=[];
  if(!window.Chart||!$('seccion-inicio').classList.contains('seccion-activa'))return;
- state.charts.push(new Chart($('chart-ventas'),{type:'line',data:{labels:days.map(d=>d.slice(5)),datasets:[{label:'Ventas (MXN)',data:values,borderColor:'#4f46e5',backgroundColor:'rgba(79,70,229,.12)',fill:true,tension:.25}]},options:{scales:{y:{beginAtZero:true}},animation:false}}));
- state.charts.push(new Chart($('chart-categorias'),{type:'doughnut',data:{labels:[...groups.keys()],datasets:[{data:[...groups.values()],backgroundColor:['#4f46e5','#047857','#b45309','#0e7490','#be185d','#78716c']}]},options:{animation:false}}));
+ const contrast=document.body.classList.contains('prostock-contrast');
+ const dark=!contrast&&document.body.classList.contains('prostock-dark');
+ const ink=contrast?'#111111':dark?'#e2e8f0':'#374151';
+ const grid=contrast?'#767676':dark?'#64748b':'#d1d5db';
+ const line=contrast?'#222222':dark?'#a5b4fc':'#4338ca';
+ const surface=dark?'#1f2937':'#ffffff';
+ const colors=contrast?['#222222','#005a46','#8a3c00','#004f76','#94104d','#555555']:dark?['#a5b4fc','#6ee7b7','#fdba74','#67e8f9','#f9a8d4','#cbd5e1']:['#4f46e5','#047857','#b45309','#0e7490','#be185d','#78716c'];
+ const legend={labels:{color:ink}};
+ state.charts.push(new Chart($('chart-ventas'),{type:'line',data:{labels:days.map(d=>d.slice(5)),datasets:[{label:'Ventas (MXN)',data:values,borderColor:line,backgroundColor:dark?'rgba(165,180,252,.18)':'rgba(67,56,202,.12)',pointBackgroundColor:line,borderWidth:3,pointRadius:3,fill:true,tension:.25}]},options:{color:ink,plugins:{legend},scales:{x:{ticks:{color:ink},grid:{color:grid}},y:{beginAtZero:true,ticks:{color:ink},grid:{color:grid}}},animation:false}}));
+ state.charts.push(new Chart($('chart-categorias'),{type:'doughnut',data:{labels:[...groups.keys()],datasets:[{data:[...groups.values()],backgroundColor:colors,borderColor:surface,borderWidth:2}]},options:{color:ink,plugins:{legend},animation:false}}));
 }
 
 async function refresh(){
@@ -262,7 +270,8 @@ window.abrirModalProducto=()=>start('producto');window.abrirModalProveedor=()=>s
 for(const k of ['producto','proveedor','cliente','venta'])window['cerrarModal'+k.charAt(0).toUpperCase()+k.slice(1)]=()=>close(k);
 $('mobile-menu').addEventListener('click',()=>{const on=document.body.classList.toggle('prostock-menu-open');$('mobile-menu').setAttribute('aria-expanded',String(on));});
 $('nav-menu').addEventListener('click',()=>{document.body.classList.remove('prostock-menu-open');$('mobile-menu').setAttribute('aria-expanded','false');});
-$('contrast-toggle').addEventListener('click',()=>{const on=document.body.classList.toggle('prostock-contrast');$('contrast-toggle').setAttribute('aria-pressed',String(on));});
+$('contrast-toggle').addEventListener('click',()=>{const on=document.body.classList.toggle('prostock-contrast');$('contrast-toggle').setAttribute('aria-pressed',String(on));$('contrast-toggle').textContent=on?'Desactivar contraste':'Alto contraste';document.dispatchEvent(new Event('prostock-theme-change'));});
+document.addEventListener('prostock-theme-change',()=>{if(staff()&&state.loaded)renderDashboardCharts();});
 $('dashboard-refresh').addEventListener('click',async()=>{try{guard();await refresh();}catch(e){notify(e);}});
 $('dashboard-period').addEventListener('change',()=>{if(staff())renderDashboardCharts();});
 for(const button of document.querySelectorAll('[data-dashboard-nav]'))button.addEventListener('click',()=>{const target=button.dataset.dashboardNav;if(!staff())return;if(target==='alertas'){$('dashboard-alertas').focus();$('dashboard-alertas').scrollIntoView({block:'nearest'});return;}const nav=[...document.querySelectorAll('#nav-menu .nav-item')].find(x=>x.getAttribute('onclick')?.includes("'"+target+"'"));mostrarSeccion(target,nav);});
