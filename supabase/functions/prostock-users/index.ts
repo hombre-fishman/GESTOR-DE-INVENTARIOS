@@ -20,14 +20,38 @@ Deno.serve(async (req: Request) => {
   if(roleError||profile?.rol!=="ADMIN")return reply(403,{error:"Solo administradores"});
   const body=await req.json();
   if(body.action==="list"){
-   const {data,error}=await server.from("perfiles").select("id,nombre,rol").order("nombre").limit(1000);
+   const {data,error}=await server.from("perfiles").select("id,nombre,rol,created_at").order("nombre").limit(1000);
    if(error)return reply(500,{error:"No se pudo consultar el directorio"});
-   return reply(200,{profiles:data});
+   // Solo se entregan campos de identidad necesarios, nunca objetos Auth completos.
+   const authUsers=new Map<string,{email?:string,email_confirmed_at?:string,last_sign_in_at?:string}>();
+   const ids=new Set((data||[]).map(p=>p.id));
+   for(let page=1;ids.size>0;page++){
+    const result=await server.auth.admin.listUsers({page,perPage:1000});
+    if(result.error)return reply(502,{error:"No se pudo consultar el estado de las cuentas"});
+    for(const u of result.data.users){if(ids.has(u.id)){authUsers.set(u.id,u);ids.delete(u.id);}}
+    if(result.data.users.length<1000)break;
+   }
+   const profiles=(data||[]).map(p=>{
+    const u=authUsers.get(p.id);
+    return {...p,email:u?.email||null,last_sign_in_at:u?.last_sign_in_at||null,estado:p.rol==="SUSPENDIDO"?"suspendido":!u?"desconocido":u.email_confirmed_at?"activo":"pendiente"};
+   });
+   return reply(200,{profiles,canManageAccess:true});
+  }
+  if(body.action==="suspend"||body.action==="reactivate"){
+   const target=typeof body.userId==="string"?body.userId:"";
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(target)||target===user.id)return reply(400,{error:"Usuario inválido"});
+   const suspend=body.action==="suspend";
+   // Cambio condicional: no puede afectar a administradores ni borrar historial.
+   const {data,error}=await server.from("perfiles").update({rol:suspend?"SUSPENDIDO":"EMPLEADO"}).eq("id",target).eq("rol",suspend?"EMPLEADO":"SUSPENDIDO").select("id").maybeSingle();
+   if(error)return reply(500,{error:"No se pudo cambiar el acceso"});
+   if(!data)return reply(409,{error:"Estado de cuenta no válido"});
+   return reply(200,{ok:true});
   }
   if(body.action!=="invite")return reply(400,{error:"Acción inválida"});
   const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
   if(email.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email))return reply(400,{error:"Correo inválido"});
   const {data,error}=await server.auth.admin.inviteUserByEmail(email,{redirectTo:SITE+"recuperar.html"});
+  if(error?.status===429)return reply(429,{error:"Límite de correos alcanzado"});
   if(error||!data.user)return reply(400,{error:"No se pudo enviar la invitación. Verifica el correo, usuarios existentes y configuración SMTP."});
   const {error:profileError}=await server.from("perfiles").upsert({id:data.user.id,nombre:email.split("@")[0].slice(0,150),rol:"EMPLEADO"},{onConflict:"id",ignoreDuplicates:true});
   if(profileError)return reply(500,{error:"La invitación fue procesada, pero falta aprovisionar el perfil. Contacta al administrador de Supabase; no reenvíes la invitación."});

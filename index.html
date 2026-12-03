@@ -6,15 +6,15 @@
     <title>Gestor de Inventarios Prostock</title>
 
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
     <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.js"></script>
     <!-- Supabase SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
     <!-- Estilo personalizado local -->
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=02362a1bd4bf">
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
@@ -29,8 +29,13 @@
     <!-- ================= CONTENEDOR DEL DASHBOARD ================= -->
     <div id="dashboard-app" class="hidden flex w-full h-full">
         
+        <div id="mobile-topbar" class="mobile-only">
+            <button type="button" id="mobile-menu" aria-label="Abrir menú de navegación" aria-controls="prostock-sidebar" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Menú</span></button>
+            <strong>Prostock</strong><span id="mobile-section" aria-live="polite">Inicio</span>
+        </div>
+        <button type="button" id="mobile-backdrop" aria-label="Cerrar menú" tabindex="-1" hidden></button>
         <!-- Sidebar de Navegación -->
-        <aside id="prostock-sidebar" class="w-64 bg-[#EBE8E1] border-r border-stone-300/60 flex flex-col justify-between hidden md:flex h-full shadow-sm">
+        <aside aria-label="Navegación principal" id="prostock-sidebar" class="w-64 bg-[#EBE8E1] border-r border-stone-300/60 flex flex-col justify-between hidden md:flex h-full shadow-sm">
             <div>
                 <div class="p-6 border-b border-stone-300/60 flex items-center space-x-3">
                     <div class="p-2 bg-indigo-600 rounded-xl shadow-md shadow-indigo-600/20 text-white">
@@ -42,8 +47,9 @@
                     </div>
                 </div>
 
+                <button type="button" id="mobile-menu-close" class="mobile-only" aria-label="Cerrar menú de navegación">Cerrar menú ✕</button>
                 <nav class="p-4 space-y-1.5" id="nav-menu">
-                    <button onclick="mostrarSeccion('inicio', this)" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl bg-indigo-600 text-white font-semibold shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                    <button onclick="mostrarSeccion('inicio', this)" aria-current="page" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl bg-indigo-600 text-white font-semibold shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
                         <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>Inicio</span>
                     </button>
                     <button onclick="mostrarSeccion('productos', this)" class="nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-stone-700 hover:bg-stone-300/50 hover:text-stone-900 active:bg-stone-300/80 font-medium transition-all focus:outline-none focus:ring-2 focus:ring-stone-400/30">
@@ -90,76 +96,69 @@
         <main id="main-content" class="flex-1 overflow-y-auto bg-[#F5F3EF] p-6 md:p-8">
             <header class="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-stone-300/60 gap-4">
                 <div>
-                    <button type="button" id="mobile-menu" aria-controls="prostock-sidebar" aria-expanded="false" class="md:hidden px-3 py-2 border rounded-lg">Menú</button>
+
                     <button type="button" id="dark-toggle" aria-pressed="false" class="px-3 py-2 border rounded-lg">Modo oscuro</button>
                     <button type="button" id="contrast-toggle" aria-pressed="false" class="px-3 py-2 border rounded-lg">Alto contraste</button>
                     <h2 id="titulo-seccion" class="text-2xl font-bold text-stone-900 tracking-tight">Inicio</h2>
                     <p id="subtitulo-seccion" class="text-stone-600 text-sm">Resumen de tu inventario y operaciones</p>
                 </div>
-                <div class="flex items-center space-x-3">
+                <div id="header-actions" class="flex items-center space-x-3">
                     <button onclick="abrirModalVenta()" class="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-medium rounded-xl flex items-center space-x-2 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-600/40">
                         <i data-lucide="shopping-cart" class="w-4 h-4"></i>
                         <span>Nueva Venta</span>
                     </button>
-                    <button onclick="abrirModalProducto()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-medium rounded-xl flex items-center space-x-2 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                    <button id="header-new-product" hidden style="display:none" onclick="abrirModalProducto()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-medium rounded-xl flex items-center space-x-2 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                         <span>Nuevo Producto</span>
                     </button>
                 </div>
             </header>
 
+            <section id="stock-alarm" hidden aria-label="Alarma de existencias" class="stock-alarm mt-4">
+                <div class="stock-alarm-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.8 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg></div>
+                <div class="stock-alarm-copy">
+                    <div id="stock-alarm-message" role="status" aria-live="polite" aria-atomic="true"></div>
+                    <div id="stock-alarm-preview" class="stock-alarm-preview"></div>
+                </div>
+                <button id="stock-alarm-open" type="button">Ver productos afectados</button>
+            </section>
+
             <!-- ================= MÓDULO: INICIO ================= -->
             <div id="seccion-inicio" class="seccion-contenido seccion-activa mt-6 space-y-6">
-                <!-- Métricas -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm hover:border-stone-300 transition-colors">
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Total Productos</p>
-                                <h3 class="text-2xl font-bold text-stone-900 mt-1">0</h3>
-                            </div>
-                            <span class="p-2.5 bg-indigo-50 text-indigo-700 border border-indigo-100 rounded-xl"><i data-lucide="box" class="w-5 h-5"></i></span>
-                        </div>
-                    </div>
-                    <div class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm hover:border-stone-300 transition-colors">
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Alertas de Stock</p>
-                                <h3 class="text-2xl font-bold text-amber-700 mt-1">0</h3>
-                            </div>
-                            <span class="p-2.5 bg-amber-50 text-amber-700 border border-amber-100 rounded-xl"><i data-lucide="alert-triangle" class="w-5 h-5"></i></span>
-                        </div>
-                    </div>
-                    <div class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm hover:border-stone-300 transition-colors">
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Ventas del Mes</p>
-                                <h3 class="text-2xl font-bold text-emerald-800 mt-1">$0.00</h3>
-                            </div>
-                            <span class="p-2.5 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-xl"><i data-lucide="trending-up" class="w-5 h-5"></i></span>
-                        </div>
-                    </div>
-                    <div class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm hover:border-stone-300 transition-colors">
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Clientes Activos</p>
-                                <h3 class="text-2xl font-bold text-sky-800 mt-1">0</h3>
-                            </div>
-                            <span class="p-2.5 bg-sky-50 text-sky-700 border border-sky-100 rounded-xl"><i data-lucide="users" class="w-5 h-5"></i></span>
-                        </div>
-                    </div>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div><h3 class="font-bold text-lg">Resumen del inventario</h3><p id="dashboard-sync" class="text-sm text-stone-600" role="status">Esperando conexión con Supabase…</p></div>
+                    <button type="button" id="dashboard-refresh" class="px-4 py-2 rounded-xl border border-stone-300 font-semibold text-sm">Actualizar datos</button>
                 </div>
-
-                <!-- Gráficos -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm">
-                        <h4 class="text-sm font-bold text-stone-800 mb-4">Ventas registradas en los últimos 7 días</h4>
-                        <canvas aria-label="Ventas registradas por día" role="img" id="chart-ventas" class="w-full max-h-[250px]"></canvas>
-                    </div>
-                    <div class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm">
-                        <h4 class="text-sm font-bold text-stone-800 mb-4">Distribución por Categoría</h4>
-                        <canvas aria-label="Distribución de productos por categoría" role="img" id="chart-categorias" class="w-full max-h-[250px]"></canvas>
-                    </div>
+                <div id="dashboard-metrics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                    <article class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm"><div class="flex justify-between gap-3 items-start"><div><p class="text-sm text-stone-600 font-semibold" id="dash-products-label">Productos activos</p><p id="dash-products" class="text-3xl font-bold text-stone-900 mt-2">—</p></div><span class="metric-icon p-2.5 rounded-xl bg-indigo-50 text-indigo-700"><i data-lucide="box" aria-hidden="true" class="w-5 h-5"></i></span></div><button type="button" data-dashboard-nav="productos" class="mt-4 text-sm font-semibold text-indigo-700 underline">Productos</button></article>
+<article class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm"><div class="flex justify-between gap-3 items-start"><div><p class="text-sm text-stone-600 font-semibold" id="dash-alerts-label">Alertas de stock</p><p id="dash-alerts" class="text-3xl font-bold text-stone-900 mt-2">—</p></div><span class="metric-icon p-2.5 rounded-xl bg-amber-50 text-amber-700"><i data-lucide="alert-triangle" aria-hidden="true" class="w-5 h-5"></i></span></div><button type="button" data-dashboard-nav="alertas" class="mt-4 text-sm font-semibold text-indigo-700 underline">Ver alertas</button></article>
+<article class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm"><div class="flex justify-between gap-3 items-start"><div><p class="text-sm text-stone-600 font-semibold" id="dash-sales-label">Ventas del mes</p><p id="dash-sales" class="text-3xl font-bold text-stone-900 mt-2">—</p></div><span class="metric-icon p-2.5 rounded-xl bg-emerald-50 text-emerald-700"><i data-lucide="trending-up" aria-hidden="true" class="w-5 h-5"></i></span></div><button type="button" data-dashboard-nav="ventas" class="mt-4 text-sm font-semibold text-indigo-700 underline">Ver ventas</button></article>
+<article class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm"><div class="flex justify-between gap-3 items-start"><div><p class="text-sm text-stone-600 font-semibold" id="dash-clients-label">Clientes activos</p><p id="dash-clients" class="text-3xl font-bold text-stone-900 mt-2">—</p></div><span class="metric-icon p-2.5 rounded-xl bg-sky-50 text-sky-700"><i data-lucide="users" aria-hidden="true" class="w-5 h-5"></i></span></div><button type="button" data-dashboard-nav="clientes" class="mt-4 text-sm font-semibold text-indigo-700 underline">Ver clientes</button></article>
+<article class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm"><div class="flex justify-between gap-3 items-start"><div><p class="text-sm text-stone-600 font-semibold" id="dash-suppliers-label">Proveedores activos</p><p id="dash-suppliers" class="text-3xl font-bold text-stone-900 mt-2">—</p></div><span class="metric-icon p-2.5 rounded-xl bg-indigo-50 text-indigo-700"><i data-lucide="truck" aria-hidden="true" class="w-5 h-5"></i></span></div><button type="button" data-dashboard-nav="proveedores" class="mt-4 text-sm font-semibold text-indigo-700 underline">Ver proveedores</button></article>
+<article class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm"><div class="flex justify-between gap-3 items-start"><div><p class="text-sm text-stone-600 font-semibold" id="dash-movements-label">Movimientos de hoy</p><p id="dash-movements" class="text-3xl font-bold text-stone-900 mt-2">—</p></div><span class="metric-icon p-2.5 rounded-xl bg-emerald-50 text-emerald-700"><i data-lucide="arrow-left-right" aria-hidden="true" class="w-5 h-5"></i></span></div><button type="button" data-dashboard-nav="reportes" class="mt-4 text-sm font-semibold text-indigo-700 underline">Ver movimientos</button></article>
+                </div>
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                    <article class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm min-w-0">
+                        <div class="flex flex-wrap gap-2 items-center justify-between mb-3"><h4 class="font-bold">Ventas registradas</h4><label class="text-sm" for="dashboard-period">Periodo <select id="dashboard-period" class="border rounded-lg p-2"><option value="7">7 días</option><option value="30">30 días</option></select></label></div>
+                        <canvas id="chart-ventas" aria-label="Importe de ventas completadas por día" role="img" class="w-full max-h-[250px]"></canvas>
+                        <p id="dash-sales-summary" class="text-sm mt-3"></p>
+                    </article>
+                    <article class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm min-w-0">
+                        <h4 class="font-bold mb-3">Distribución por categoría</h4>
+                        <canvas id="chart-categorias" aria-label="Productos activos por categoría" role="img" class="w-full max-h-[250px]"></canvas>
+                        <div id="dash-category-list" class="mt-3 space-y-1 text-sm"></div>
+                    </article>
+                </div>
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                    <article id="dashboard-alertas" tabindex="-1" class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm min-w-0">
+                        <h4 class="font-bold mb-3">Existencias bajas o agotadas</h4>
+                        <div id="dash-low-list" class="space-y-2"></div>
+                    </article>
+                    <article class="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm min-w-0">
+                        <h4 class="font-bold mb-3">Actividad reciente de la base de datos</h4>
+                        <p id="dash-activity-scope" class="text-sm text-stone-600 mb-3"></p>
+                        <div id="dash-activity-list" class="space-y-2"></div>
+                    </article>
                 </div>
             </div>
 
@@ -232,7 +231,17 @@
 <h3 class="font-bold text-lg">Administración de usuarios</h3>
 <p>Invita a empleados autorizados. No se solicitan contraseñas.</p>
 <form id="invite-form" class="flex flex-wrap gap-2 items-end"><div><label for="invite-email">Correo del empleado</label><input id="invite-email" type="email" required maxlength="254" class="block border rounded-lg p-2"></div><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white">Enviar invitación</button></form>
-<p id="users-status" role="status"></p><button id="users-refresh" type="button" class="border rounded-lg p-2">Actualizar directorio</button><div id="users-list" class="space-y-2"></div>
+<p id="users-status" role="status"></p>
+<div class="flex flex-wrap gap-3 items-end">
+<div><label for="users-search" class="block text-sm font-semibold">Buscar usuario</label><input id="users-search" type="search" placeholder="Nombre o correo" class="border rounded-lg p-2 w-full"></div>
+<div><label for="users-role-filter" class="block text-sm font-semibold">Rol</label><select id="users-role-filter" class="border rounded-lg p-2"><option value="">Todos</option><option value="ADMIN">Administrador</option><option value="EMPLEADO">Empleado</option><option value="SUSPENDIDO">Suspendido</option></select></div>
+<div><label for="users-state-filter" class="block text-sm font-semibold">Estado</label><select id="users-state-filter" class="border rounded-lg p-2"><option value="">Todos</option><option value="activo">Activo</option><option value="pendiente">Pendiente de activación</option><option value="suspendido">Suspendido</option><option value="desconocido">Sin información</option></select></div>
+<button id="users-refresh" type="button" class="border rounded-lg p-2">Actualizar directorio</button>
+<button id="users-clear" type="button" class="border rounded-lg p-2">Limpiar filtros</button>
+</div>
+<p id="users-count" role="status" class="text-sm"></p>
+<p id="users-capability" class="text-sm"></p>
+<div id="users-list" class="space-y-2"></div>
 </div></section></main>
     </div>
 
@@ -398,8 +407,8 @@
     </div>
 
     <!-- Scripts de Supabase -->
-    <script src="js/supabase.js"></script>
-    <script src="js/login.js"></script> 
+    <script src="js/supabase.js?v=552c0c38db0e"></script>
+    <script src="js/login.js?v=5e766814a71d"></script> 
     <script>
         if (window.lucide) lucide.createIcons();
 
@@ -408,10 +417,15 @@
             if(idSeccion==='usuarios')window.prostockUsersRefresh?.();
             document.querySelectorAll('.seccion-contenido').forEach(el => el.classList.remove('seccion-activa'));
             document.getElementById('seccion-' + idSeccion).classList.add('seccion-activa');
+            if(idSeccion==='inicio')window.prostockHomeRefresh?.();
+            if(idSeccion==='reportes')window.prostockReportsRefresh?.();
+            window.prostockRenderSection?.(idSeccion);
+            window.prostockMobileNavigate?.(idSeccion);
             document.getElementById('titulo-seccion').innerText = idSeccion.charAt(0).toUpperCase() + idSeccion.slice(1);
             
             if (elementoClikeado) {
-                document.querySelectorAll('.nav-item').forEach(btn => btn.className = "nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-stone-700 hover:bg-stone-300/50 hover:text-stone-900 active:bg-stone-300/80 font-medium transition-all focus:outline-none focus:ring-2 focus:ring-stone-400/30");
+                document.querySelectorAll('.nav-item').forEach(btn => {btn.removeAttribute('aria-current');btn.className = "nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-stone-700 hover:bg-stone-300/50 hover:text-stone-900 active:bg-stone-300/80 font-medium transition-all focus:outline-none focus:ring-2 focus:ring-stone-400/30";});
+                elementoClikeado.setAttribute("aria-current","page");
                 elementoClikeado.className = "nav-item w-full flex items-center space-x-3 px-4 py-3 rounded-xl bg-indigo-600 text-white font-semibold shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500/40";
             }
         }
@@ -429,7 +443,7 @@
         function cerrarModalVenta() { document.getElementById('modal-venta').classList.replace('flex', 'hidden'); }
 
     </script>
-    <script src="js/operaciones.js"></script>
-    <script src="js/usuarios.js"></script>
+    <script src="js/operaciones.js?v=594a695ea1de"></script>
+    <script src="js/usuarios.js?v=a16d4f0b8d43"></script>
 </body>
 </html>
