@@ -48,3 +48,6 @@ body.prostock-dark:not(.prostock-contrast) button:focus-visible {outline-color:#
 #nav-users[hidden] {display:none!important;}
 
 #dashboard-app.hidden {display:none!important;}
+
+#dash-activity-list, #dash-low-list { max-height: 28rem; overflow-y: auto; }
+#dashboard-alertas:focus { outline: 3px solid #4338ca; outline-offset: 3px; }
