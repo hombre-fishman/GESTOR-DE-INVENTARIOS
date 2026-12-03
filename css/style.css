@@ -37,3 +37,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .prostock-contrast button { border:2px solid #111 !important; }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
 @media print { body, #dashboard-app, #main-content { height:auto !important; overflow:visible !important; background:white !important; } #prostock-sidebar, header, button, [role="dialog"] { display:none !important; } table { width:100%; } }
+
+/* Tema oscuro: superficies y texto; el alto contraste tiene prioridad. */
+body.prostock-dark:not(.prostock-contrast) {background:#111827!important;color:#f3f4f6!important;color-scheme:dark;}
+body.prostock-dark:not(.prostock-contrast) :is(#main-content,#prostock-sidebar,#pantalla-login,nav) {background:#111827!important;color:#f3f4f6!important;}
+body.prostock-dark:not(.prostock-contrast) :is(.bg-white,[role="dialog"] > div) {background:#1f2937!important;color:#f3f4f6!important;border-color:#4b5563!important;}
+body.prostock-dark:not(.prostock-contrast) :is(p,h1,h2,h3,h4,label,td,th,span,a,button) {color:#f3f4f6!important;}
+body.prostock-dark:not(.prostock-contrast) :is(input,select,textarea,button:not([class*="bg-indigo"]):not([class*="bg-emerald"]),thead) {background:#263244!important;color:#fff!important;border-color:#64748b!important;}
+body.prostock-dark:not(.prostock-contrast) button:focus-visible {outline-color:#a5b4fc!important;}
+#nav-users[hidden] {display:none!important;}
