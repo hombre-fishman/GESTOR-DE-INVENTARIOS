@@ -101,7 +101,7 @@
                         <i data-lucide="shopping-cart" class="w-4 h-4"></i>
                         <span>Nueva Venta</span>
                     </button>
-                    <button onclick="abrirModalProducto()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-medium rounded-xl flex items-center space-x-2 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                    <button id="header-new-product" hidden style="display:none" onclick="abrirModalProducto()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-medium rounded-xl flex items-center space-x-2 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
                         <i data-lucide="plus" class="w-4 h-4"></i>
                         <span>Nuevo Producto</span>
                     </button>
@@ -225,7 +225,17 @@
 <h3 class="font-bold text-lg">Administración de usuarios</h3>
 <p>Invita a empleados autorizados. No se solicitan contraseñas.</p>
 <form id="invite-form" class="flex flex-wrap gap-2 items-end"><div><label for="invite-email">Correo del empleado</label><input id="invite-email" type="email" required maxlength="254" class="block border rounded-lg p-2"></div><button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white">Enviar invitación</button></form>
-<p id="users-status" role="status"></p><button id="users-refresh" type="button" class="border rounded-lg p-2">Actualizar directorio</button><div id="users-list" class="space-y-2"></div>
+<p id="users-status" role="status"></p>
+<div class="flex flex-wrap gap-3 items-end">
+<div><label for="users-search" class="block text-sm font-semibold">Buscar usuario</label><input id="users-search" type="search" placeholder="Nombre o correo" class="border rounded-lg p-2 w-full"></div>
+<div><label for="users-role-filter" class="block text-sm font-semibold">Rol</label><select id="users-role-filter" class="border rounded-lg p-2"><option value="">Todos</option><option value="ADMIN">Administrador</option><option value="EMPLEADO">Empleado</option><option value="SUSPENDIDO">Suspendido</option></select></div>
+<div><label for="users-state-filter" class="block text-sm font-semibold">Estado</label><select id="users-state-filter" class="border rounded-lg p-2"><option value="">Todos</option><option value="activo">Activo</option><option value="pendiente">Pendiente de activación</option><option value="suspendido">Suspendido</option><option value="desconocido">Sin información</option></select></div>
+<button id="users-refresh" type="button" class="border rounded-lg p-2">Actualizar directorio</button>
+<button id="users-clear" type="button" class="border rounded-lg p-2">Limpiar filtros</button>
+</div>
+<p id="users-count" role="status" class="text-sm"></p>
+<p id="users-capability" class="text-sm"></p>
+<div id="users-list" class="space-y-2"></div>
 </div></section></main>
     </div>
 
@@ -425,6 +435,6 @@
 
     </script>
     <script src="js/operaciones.js?v=2d4b35900fdc"></script>
-    <script src="js/usuarios.js?v=3aee462e0581"></script>
+    <script src="js/usuarios.js?v=a16d4f0b8d43"></script>
 </body>
 </html>
