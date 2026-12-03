@@ -49,3 +49,11 @@ test('Docker copia solamente los recursos públicos', () => {
   assert.match(read('compose.yaml'), /127\.0\.0\.1:8000:80/);
   assert.match(read('compose.yaml'), /name: prostock/);
 });
+
+test('Las librerías del navegador tienen versiones fijas', () => {
+  const html = read('index.html');
+  assert.match(html, /cdn\.tailwindcss\.com\/3\.4\.17"/);
+  assert.match(html, /lucide@0\.468\.0\/dist\/umd\/lucide\.min\.js/);
+  assert.match(html, /chart\.js@4\.4\.9\/dist\/chart\.umd\.js/);
+  assert.doesNotMatch(html, /@latest/);
+});
